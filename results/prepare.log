@@ -1,0 +1,1 @@
+{'clean_rows': 615385, 'conflicting_rows_removed': 2, 'duplicate_rows_removed': 87284, 'train': {'rows': 8000, 'original_labels': {'BENIGN': 5131, 'DDoS': 1664, 'PortScan': 1179, 'Bot': 26}, 'binary': {'0': 5131, '1': 2869}}, 'test': {'rows': 2000, 'original_labels': {'BENIGN': 1283, 'DDoS': 416, 'PortScan': 295, 'Bot': 6}, 'binary': {'0': 1283, '1': 717}}}

@@ -1,0 +1,5 @@
+   model  accuracy  precision   recall       f1  precision_undefined
+baseline    0.6415   0.000000 0.000000 0.000000                 True
+   model    0.9975   0.997207 0.995816 0.996511                False
+[[1281    2]
+ [   3  714]]

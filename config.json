@@ -1,0 +1,11 @@
+{
+  "seed": 42,
+  "sample_size": 10000,
+  "test_size": 0.2,
+  "raw_files": [
+    "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+    "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+    "Friday-WorkingHours-Morning.pcap_ISCX.csv"
+  ],
+  "demo": "data/demo/demo.csv"
+}

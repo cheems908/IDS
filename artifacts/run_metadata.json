@@ -1,0 +1,153 @@
+{
+  "config": {
+    "seed": 42,
+    "sample_size": 10000,
+    "test_size": 0.2,
+    "raw_files": [
+      "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+      "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+      "Friday-WorkingHours-Morning.pcap_ISCX.csv"
+    ],
+    "demo": "data/demo/demo.csv"
+  },
+  "python": "3.11.15",
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.1",
+    "flask": "3.1.3",
+    "joblib": "1.6.0",
+    "pytest": "9.2.0"
+  },
+  "inputs": [
+    {
+      "file": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+      "sha256": "6ff1580f5f81c0ae28a26f7631721018577f5f7c5e0feac28b795fcfe7b411ee",
+      "raw_rows": 225745,
+      "original_labels": {
+        "BENIGN": 97718,
+        "DDoS": 128027
+      },
+      "invalid_rows": 34,
+      "negative_rows": 2,
+      "negative_values_by_column": {
+        "Flow IAT Min": 108,
+        "Init_Win_bytes_forward": 32925,
+        "Init_Win_bytes_backward": 88299,
+        "Fwd IAT Min": 6,
+        "Flow Duration": 2,
+        "Flow Bytes/s": 2,
+        "Flow Packets/s": 2,
+        "Flow IAT Mean": 2,
+        "Flow IAT Max": 2
+      },
+      "duplicate_columns": {
+        "Fwd Header Length": [
+          34,
+          55
+        ]
+      },
+      "binary_counts": {
+        "0": 97718,
+        "1": 128027
+      }
+    },
+    {
+      "file": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+      "sha256": "ca1824c51bfbb7b3c72290a11be04366ba8815878c6a1cc5c44cb1cee269e99b",
+      "raw_rows": 286467,
+      "original_labels": {
+        "BENIGN": 127537,
+        "PortScan": 158930
+      },
+      "invalid_rows": 371,
+      "negative_rows": 36,
+      "negative_values_by_column": {
+        "Flow Duration": 36,
+        "Flow Bytes/s": 36,
+        "Flow Packets/s": 36,
+        "Flow IAT Mean": 36,
+        "Flow IAT Max": 36,
+        "Flow IAT Min": 176,
+        "Init_Win_bytes_forward": 60210,
+        "Init_Win_bytes_backward": 76942
+      },
+      "duplicate_columns": {
+        "Fwd Header Length": [
+          34,
+          55
+        ]
+      },
+      "binary_counts": {
+        "0": 127537,
+        "1": 158930
+      }
+    },
+    {
+      "file": "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+      "sha256": "53a41c24d570ea83b7ac55b2e94df94e7a8216aeb80a2af0246b6bc8bb543000",
+      "raw_rows": 191033,
+      "original_labels": {
+        "BENIGN": 189067,
+        "Bot": 1966
+      },
+      "invalid_rows": 122,
+      "negative_rows": 9,
+      "negative_values_by_column": {
+        "Flow Duration": 9,
+        "Flow Bytes/s": 8,
+        "Flow Packets/s": 9,
+        "Flow IAT Mean": 9,
+        "Flow IAT Max": 9,
+        "Flow IAT Min": 225,
+        "Init_Win_bytes_forward": 95834,
+        "Init_Win_bytes_backward": 118419
+      },
+      "duplicate_columns": {
+        "Fwd Header Length": [
+          34,
+          55
+        ]
+      },
+      "binary_counts": {
+        "0": 189067,
+        "1": 1966
+      }
+    }
+  ],
+  "split": {
+    "train": {
+      "rows": 8000,
+      "original_labels": {
+        "BENIGN": 5131,
+        "DDoS": 1664,
+        "PortScan": 1179,
+        "Bot": 26
+      },
+      "binary": {
+        "0": 5131,
+        "1": 2869
+      }
+    },
+    "test": {
+      "rows": 2000,
+      "original_labels": {
+        "BENIGN": 1283,
+        "DDoS": 416,
+        "PortScan": 295,
+        "Bot": 6
+      },
+      "binary": {
+        "0": 1283,
+        "1": 717
+      }
+    }
+  },
+  "hashes": {
+    "artifacts/model.joblib": "efd04bc2c73179a5d78f04bbf781e63962d2a9199f520d7e5823cac7fcdb55c1",
+    "artifacts/baseline.joblib": "af1773d8986676518df47a16886496c76bd49cf0f19b271d48d42e793cfaf03d",
+    "artifacts/feature_schema.json": "3c05d0dabaaf4b245dae327727d0346170385bae90f573edfb0f4e1677612c29",
+    "data/processed/train.csv": "cb838742e0fa569effb9d6cb8aac9b836beda96cb46aae6ca6ed74f37398f90a",
+    "data/processed/test.csv": "75cd30d63718fdd37643f840c76c33b36b109ea49224cf28f8224277af344bf1"
+  }
+}

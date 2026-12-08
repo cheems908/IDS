@@ -1,0 +1,2 @@
+Fixed test set: 2000 rows. Forest: accuracy 0.9975; precision 0.9972067; recall 0.9958159; F1 0.9965108. Baseline accuracy 0.6415, no predicted positives (precision undefined, displayed 0).
+Errors traced to original test manifest in error_analysis.json. Features alone do not establish the cause of an error. Older traffic, limited attacks and missing session grouping constrain generalization.

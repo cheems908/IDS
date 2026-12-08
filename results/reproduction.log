@@ -1,0 +1,676 @@
+Fresh extraction: /tmp/ids-repro-bcreni71
+$ /home/cheems/.local/bin/uv --cache-dir /tmp/ids-uv venv .venv --python 3.11
+Using CPython 3.11.15
+Creating virtual environment at: .venv
+Activate with: source .venv/bin/activate
+
+EXIT 0
+$ /home/cheems/.local/bin/uv --cache-dir /tmp/ids-uv pip install --offline --python .venv/bin/python -r requirements.txt
+Resolved 26 packages in 13ms
+Installed 26 packages in 33ms
+ + blinker==1.9.0
+ + charset-normalizer==3.5.3
+ + click==8.5.1
+ + cloudpickle==3.1.3
+ + flask==3.1.3
+ + iniconfig==2.3.1
+ + itsdangerous==2.2.0
+ + jinja2==3.1.6
+ + joblib==1.6.0
+ + markupsafe==3.0.4
+ + narwhals==2.30.0
+ + numpy==2.4.6
+ + packaging==26.4
+ + pandas==3.1.2
+ + pillow==13.0.0
+ + pluggy==1.7.0
+ + pygments==2.21.0
+ + pypdf==7.3.1
+ + pytest==9.2.0
+ + python-dateutil==4.0.0
+ + reportlab==5.1.3
+ + scikit-learn==1.9.1
+ + scipy==1.17.1
+ + threadpoolctl==3.8.0
+ + tzdata==2026.6
+ + werkzeug==3.1.9
+
+EXIT 0
+$ .venv/bin/python -m ids.train --config config.json
+Saved fitted baseline, pipeline and linked metadata
+
+EXIT 0
+$ .venv/bin/python -m ids.evaluate --config config.json
+   model  accuracy  precision   recall       f1  precision_undefined
+baseline    0.6415   0.000000 0.000000 0.000000                 True
+   model    0.9975   0.997207 0.995816 0.996511                False
+[[1281    2]
+ [   3  714]]
+
+EXIT 0
+$ .venv/bin/python -m ids.predict --config config.json --input data/demo/demo.csv
+{
+  "records": [
+    {
+      "record_number": 1,
+      "prediction": 1
+    },
+    {
+      "record_number": 2,
+      "prediction": 0
+    },
+    {
+      "record_number": 3,
+      "prediction": 1
+    },
+    {
+      "record_number": 4,
+      "prediction": 0
+    },
+    {
+      "record_number": 5,
+      "prediction": 0
+    },
+    {
+      "record_number": 6,
+      "prediction": 1
+    },
+    {
+      "record_number": 7,
+      "prediction": 0
+    },
+    {
+      "record_number": 8,
+      "prediction": 1
+    },
+    {
+      "record_number": 9,
+      "prediction": 0
+    },
+    {
+      "record_number": 10,
+      "prediction": 1
+    },
+    {
+      "record_number": 11,
+      "prediction": 0
+    },
+    {
+      "record_number": 12,
+      "prediction": 0
+    },
+    {
+      "record_number": 13,
+      "prediction": 1
+    },
+    {
+      "record_number": 14,
+      "prediction": 1
+    },
+    {
+      "record_number": 15,
+      "prediction": 0
+    },
+    {
+      "record_number": 16,
+      "prediction": 0
+    },
+    {
+      "record_number": 17,
+      "prediction": 0
+    },
+    {
+      "record_number": 18,
+      "prediction": 1
+    },
+    {
+      "record_number": 19,
+      "prediction": 0
+    },
+    {
+      "record_number": 20,
+      "prediction": 0
+    },
+    {
+      "record_number": 21,
+      "prediction": 1
+    },
+    {
+      "record_number": 22,
+      "prediction": 0
+    },
+    {
+      "record_number": 23,
+      "prediction": 0
+    },
+    {
+      "record_number": 24,
+      "prediction": 1
+    },
+    {
+      "record_number": 25,
+      "prediction": 0
+    },
+    {
+      "record_number": 26,
+      "prediction": 0
+    },
+    {
+      "record_number": 27,
+      "prediction": 0
+    },
+    {
+      "record_number": 28,
+      "prediction": 0
+    },
+    {
+      "record_number": 29,
+      "prediction": 1
+    },
+    {
+      "record_number": 30,
+      "prediction": 1
+    },
+    {
+      "record_number": 31,
+      "prediction": 1
+    },
+    {
+      "record_number": 32,
+      "prediction": 1
+    },
+    {
+      "record_number": 33,
+      "prediction": 0
+    },
+    {
+      "record_number": 34,
+      "prediction": 0
+    },
+    {
+      "record_number": 35,
+      "prediction": 0
+    },
+    {
+      "record_number": 36,
+      "prediction": 0
+    },
+    {
+      "record_number": 37,
+      "prediction": 0
+    },
+    {
+      "record_number": 38,
+      "prediction": 0
+    },
+    {
+      "record_number": 39,
+      "prediction": 1
+    },
+    {
+      "record_number": 40,
+      "prediction": 1
+    },
+    {
+      "record_number": 41,
+      "prediction": 1
+    },
+    {
+      "record_number": 42,
+      "prediction": 0
+    },
+    {
+      "record_number": 43,
+      "prediction": 0
+    },
+    {
+      "record_number": 44,
+      "prediction": 0
+    },
+    {
+      "record_number": 45,
+      "prediction": 0
+    },
+    {
+      "record_number": 46,
+      "prediction": 1
+    },
+    {
+      "record_number": 47,
+      "prediction": 1
+    },
+    {
+      "record_number": 48,
+      "prediction": 0
+    },
+    {
+      "record_number": 49,
+      "prediction": 1
+    },
+    {
+      "record_number": 50,
+      "prediction": 1
+    },
+    {
+      "record_number": 51,
+      "prediction": 0
+    },
+    {
+      "record_number": 52,
+      "prediction": 0
+    },
+    {
+      "record_number": 53,
+      "prediction": 0
+    },
+    {
+      "record_number": 54,
+      "prediction": 0
+    },
+    {
+      "record_number": 55,
+      "prediction": 0
+    },
+    {
+      "record_number": 56,
+      "prediction": 1
+    },
+    {
+      "record_number": 57,
+      "prediction": 0
+    },
+    {
+      "record_number": 58,
+      "prediction": 0
+    },
+    {
+      "record_number": 59,
+      "prediction": 1
+    },
+    {
+      "record_number": 60,
+      "prediction": 0
+    },
+    {
+      "record_number": 61,
+      "prediction": 0
+    },
+    {
+      "record_number": 62,
+      "prediction": 0
+    },
+    {
+      "record_number": 63,
+      "prediction": 0
+    },
+    {
+      "record_number": 64,
+      "prediction": 0
+    },
+    {
+      "record_number": 65,
+      "prediction": 0
+    },
+    {
+      "record_number": 66,
+      "prediction": 0
+    },
+    {
+      "record_number": 67,
+      "prediction": 0
+    },
+    {
+      "record_number": 68,
+      "prediction": 1
+    },
+    {
+      "record_number": 69,
+      "prediction": 0
+    },
+    {
+      "record_number": 70,
+      "prediction": 1
+    },
+    {
+      "record_number": 71,
+      "prediction": 0
+    },
+    {
+      "record_number": 72,
+      "prediction": 0
+    },
+    {
+      "record_number": 73,
+      "prediction": 0
+    },
+    {
+      "record_number": 74,
+      "prediction": 1
+    },
+    {
+      "record_number": 75,
+      "prediction": 1
+    },
+    {
+      "record_number": 76,
+      "prediction": 0
+    },
+    {
+      "record_number": 77,
+      "prediction": 1
+    },
+    {
+      "record_number": 78,
+      "prediction": 0
+    },
+    {
+      "record_number": 79,
+      "prediction": 0
+    },
+    {
+      "record_number": 80,
+      "prediction": 0
+    },
+    {
+      "record_number": 81,
+      "prediction": 0
+    },
+    {
+      "record_number": 82,
+      "prediction": 0
+    },
+    {
+      "record_number": 83,
+      "prediction": 1
+    },
+    {
+      "record_number": 84,
+      "prediction": 0
+    },
+    {
+      "record_number": 85,
+      "prediction": 1
+    },
+    {
+      "record_number": 86,
+      "prediction": 0
+    },
+    {
+      "record_number": 87,
+      "prediction": 1
+    },
+    {
+      "record_number": 88,
+      "prediction": 0
+    },
+    {
+      "record_number": 89,
+      "prediction": 0
+    },
+    {
+      "record_number": 90,
+      "prediction": 0
+    },
+    {
+      "record_number": 91,
+      "prediction": 0
+    },
+    {
+      "record_number": 92,
+      "prediction": 0
+    },
+    {
+      "record_number": 93,
+      "prediction": 0
+    },
+    {
+      "record_number": 94,
+      "prediction": 0
+    },
+    {
+      "record_number": 95,
+      "prediction": 1
+    },
+    {
+      "record_number": 96,
+      "prediction": 0
+    },
+    {
+      "record_number": 97,
+      "prediction": 0
+    },
+    {
+      "record_number": 98,
+      "prediction": 0
+    },
+    {
+      "record_number": 99,
+      "prediction": 0
+    },
+    {
+      "record_number": 100,
+      "prediction": 1
+    },
+    {
+      "record_number": 101,
+      "prediction": 0
+    },
+    {
+      "record_number": 102,
+      "prediction": 0
+    },
+    {
+      "record_number": 103,
+      "prediction": 0
+    },
+    {
+      "record_number": 104,
+      "prediction": 0
+    },
+    {
+      "record_number": 105,
+      "prediction": 0
+    },
+    {
+      "record_number": 106,
+      "prediction": 1
+    },
+    {
+      "record_number": 107,
+      "prediction": 1
+    },
+    {
+      "record_number": 108,
+      "prediction": 0
+    },
+    {
+      "record_number": 109,
+      "prediction": 0
+    },
+    {
+      "record_number": 110,
+      "prediction": 0
+    },
+    {
+      "record_number": 111,
+      "prediction": 0
+    },
+    {
+      "record_number": 112,
+      "prediction": 1
+    },
+    {
+      "record_number": 113,
+      "prediction": 0
+    },
+    {
+      "record_number": 114,
+      "prediction": 1
+    },
+    {
+      "record_number": 115,
+      "prediction": 0
+    },
+    {
+      "record_number": 116,
+      "prediction": 0
+    },
+    {
+      "record_number": 117,
+      "prediction": 1
+    },
+    {
+      "record_number": 118,
+      "prediction": 1
+    },
+    {
+      "record_number": 119,
+      "prediction": 1
+    },
+    {
+      "record_number": 120,
+      "prediction": 1
+    },
+    {
+      "record_number": 121,
+      "prediction": 0
+    },
+    {
+      "record_number": 122,
+      "prediction": 1
+    },
+    {
+      "record_number": 123,
+      "prediction": 1
+    },
+    {
+      "record_number": 124,
+      "prediction": 0
+    },
+    {
+      "record_number": 125,
+      "prediction": 0
+    },
+    {
+      "record_number": 126,
+      "prediction": 0
+    },
+    {
+      "record_number": 127,
+      "prediction": 1
+    },
+    {
+      "record_number": 128,
+      "prediction": 0
+    },
+    {
+      "record_number": 129,
+      "prediction": 0
+    },
+    {
+      "record_number": 130,
+      "prediction": 1
+    },
+    {
+      "record_number": 131,
+      "prediction": 1
+    },
+    {
+      "record_number": 132,
+      "prediction": 0
+    },
+    {
+      "record_number": 133,
+      "prediction": 1
+    },
+    {
+      "record_number": 134,
+      "prediction": 0
+    },
+    {
+      "record_number": 135,
+      "prediction": 0
+    },
+    {
+      "record_number": 136,
+      "prediction": 0
+    },
+    {
+      "record_number": 137,
+      "prediction": 1
+    },
+    {
+      "record_number": 138,
+      "prediction": 0
+    },
+    {
+      "record_number": 139,
+      "prediction": 0
+    },
+    {
+      "record_number": 140,
+      "prediction": 1
+    },
+    {
+      "record_number": 141,
+      "prediction": 0
+    },
+    {
+      "record_number": 142,
+      "prediction": 1
+    },
+    {
+      "record_number": 143,
+      "prediction": 0
+    },
+    {
+      "record_number": 144,
+      "prediction": 1
+    },
+    {
+      "record_number": 145,
+      "prediction": 1
+    },
+    {
+      "record_number": 146,
+      "prediction": 0
+    },
+    {
+      "record_number": 147,
+      "prediction": 1
+    },
+    {
+      "record_number": 148,
+      "prediction": 0
+    },
+    {
+      "record_number": 149,
+      "prediction": 0
+    },
+    {
+      "record_number": 150,
+      "prediction": 1
+    }
+  ],
+  "total": 150,
+  "normal": 96,
+  "attack": 54
+}
+
+EXIT 0
+$ .venv/bin/python -m pytest -q
+................                                                         [100%]
+16 passed in 2.99s
+
+EXIT 0
+$ .venv/bin/python scripts/http_smoke.py
+127.0.0.1 - - [08/Dec/2026 19:03:02] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [08/Dec/2026 19:03:02] "[31m[1mGET / HTTP/1.1[0m" 400 -
+data/demo/demo.csv 200 PASS
+tests/fixtures/missing.csv 400 PASS
+
+EXIT 0
+$ .venv/bin/python scripts/build_docs.py
+Generated 4-page report from audit and metrics
+
+EXIT 0

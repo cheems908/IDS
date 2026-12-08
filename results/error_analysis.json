@@ -1,0 +1,47 @@
+[
+  {
+    "record_number": 88,
+    "kind": "false negative",
+    "original_label": "Bot",
+    "source": "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+    "source_row": 111121,
+    "destination_port": 4071.0,
+    "flow_duration": 71.0
+  },
+  {
+    "record_number": 265,
+    "kind": "false negative",
+    "original_label": "Bot",
+    "source": "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+    "source_row": 111384,
+    "destination_port": 2918.0,
+    "flow_duration": 23.0
+  },
+  {
+    "record_number": 1397,
+    "kind": "false positive",
+    "original_label": "BENIGN",
+    "source": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+    "source_row": 70872,
+    "destination_port": 8080.0,
+    "flow_duration": 1001905.0
+  },
+  {
+    "record_number": 1614,
+    "kind": "false negative",
+    "original_label": "Bot",
+    "source": "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+    "source_row": 111467,
+    "destination_port": 51733.0,
+    "flow_duration": 16.0
+  },
+  {
+    "record_number": 1890,
+    "kind": "false positive",
+    "original_label": "BENIGN",
+    "source": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+    "source_row": 238476,
+    "destination_port": 8080.0,
+    "flow_duration": 1002233.0
+  }
+]

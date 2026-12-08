@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+/*pcap_ISCX.csv
+/tmp/
+
+# Local coursework inputs and regenerable archive
+/SCC252_Coursework_Brief.docx
+/AGENT_PLAN.md
+/dist/
