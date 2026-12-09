@@ -1,65 +1,107 @@
-# Offline IDS report (draft; team details require confirmation)
+# Offline IDS report
+
+Technical results generated from artifacts; named human contributions await confirmation.
 
 ## 1. Data and reproducible preparation
 
-This offline binary IDS processes saved CIC-IDS2017 CSV flow statistics [1]. Normal records are 0 and any attack is 1. It neither observes a live network nor blocks traffic. Only the supplied Friday DDoS, PortScan and Morning files are used; SHA-256 hashes and file-level counts are in results/data_audit.json.
+This binary offline IDS uses saved CIC-IDS2017 Friday DDoS, PortScan and Morning flow CSVs [1]. BENIGN is 0; every attack is 1. It does not capture or block network traffic. Raw file hashes and per-file counts are recorded in results/data_audit.json.
 
-The three files contain 703,245 raw rows. Raw classes: {'BENIGN': 414322, 'DDoS': 128027, 'PortScan': 158930, 'Bot': 1966}. Cleaning removes 527 nonfinite/nonnumeric rows and then 47 rows with negative physical counts, lengths or flow duration. This leaves 702,671 rows. Two rows belong to groups with conflicting original labels and are removed together; 87,284 further repeated feature rows are removed. The final candidate pool has 615,385 records.
+| Stage | Rows |
+| --- | --- |
+| Raw | 703245 |
+| Invalid numeric rows removed | 527 |
+| Negative physical values removed | 47 |
+| Additional range/integer violations removed | 0 |
+| Conflicting-label group rows removed | 2 |
+| Duplicate feature rows removed | 87284 |
+| Clean candidates | 615385 |
+| Sampled | 10000 |
 
-Headers are inspected before pandas parsing and whitespace is stripped. The duplicated Fwd Header Length column is verified equal chunk by chunk before merging; mismatched duplicates fail preparation. Explicit flow IDs, IP addresses, source ports and timestamps are excluded if present. Destination port is retained as a service statistic. Labels, provenance and row numbers never enter the model.
+| Original label | Raw | Clean | Train | Test |
+| --- | --- | --- | --- | --- |
+| BENIGN | 414322 | 394730 | 5131 | 1283 |
+| Bot | 1966 | 1948 | 26 | 6 |
+| DDoS | 128027 | 128013 | 1664 | 416 |
+| PortScan | 158930 | 90694 | 1179 | 295 |
 
-Negative initialization-window statistics are retained, because these can represent unavailable values; remaining negative timing statistics are audited without a blanket rule. This deliberately conservative handling leaves measurement artifacts as a limitation. Invalid values are rejected rather than imputed. Full audit counts and the exact rule are saved.
+Preparation seed 42 requested 10,000 records and selected 10,000; test fraction 20%. Split sizes are 8,000 train and 2,000 test. Both stages stratify by original attack label. Full feature rows are deduplicated before sampling and no identical feature row crosses the split.
 
-The clean class counts are {'BENIGN': 394730, 'DDoS': 128013, 'PortScan': 90694, 'Bot': 1948}. Fixed seed 42 selects 10,000 records stratified by original label, then splits 80/20. Training counts: {'BENIGN': 5131, 'DDoS': 1664, 'PortScan': 1179, 'Bot': 26}; test counts: {'BENIGN': 1283, 'DDoS': 416, 'PortScan': 295, 'Bot': 6}. Both binary labels occur in each split. Feature rows are disjoint, and two full preparation runs yielded identical subset, manifest and audit hashes.
+Raw headers are checked before normalization. Equal duplicated Fwd Header Length columns are verified and merged; unequal duplicates stop preparation. Labels, provenance and explicit flow identities are excluded from X. Destination port remains a service feature. Counts and ports use shared fixed physical constraints; means and rates are not forced to integers. Initialization-window fields permit the -1 unavailable sentinel. Other negative timing measurements are audited and retained.
 
-No reliable flow association key is available in these aggregate CSVs. Stratification is reproducible but does not prevent similar flows across splits. The manifest records source file, raw CSV line, original attack type and split; it is for audit only.
+No reliable flow association key is available: stratification cannot prevent related flows across splits. The manifest maps test order to source file, original CSV line and original label; none are model features.
 
-## 2. Models and fixed test evaluation
 
-DummyClassifier(strategy="most_frequent") learns the majority class from the 8,000 training rows. The selected classifier is a Pipeline of VarianceThreshold and RandomForestClassifier with 100 trees, random_state=42 and n_jobs=-1. No scaling or parameter search is used. Constant-column removal is fitted only on training data [2]. The training command never opens the test CSV.
+## 2. Models and test results
 
-Persisted joblib models and a versioned input schema preserve the full inference transformation. run_metadata.json links input hashes, configuration, dependency versions and model/schema hashes. Both models reload successfully; the forest also predicts identically in a separate Python process.
+DummyClassifier(strategy="most_frequent") learns the majority label from 8,000 training rows. The forest Pipeline fits VarianceThreshold on training data only, then RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1). No scaling, parameter search or test-driven tuning is used [2].
 
-Both models are measured on the same untouched 2,000-row test set, with attack as positive class [3]. Precision is undefined when no attacks are predicted; the baseline displays zero by convention and this is flagged in metrics.json. No test-driven threshold or parameter adjustment was performed.
+Both models use the same 2,000-row fixed test set; attack is the positive label [3]. Parameters come from the saved model and metadata; counts and cases below come from saved predictions joined to the manifest. The generator rejects mismatched model/data hashes or inconsistent metrics.
 
-Model | Accuracy | Precision | Recall | F1
-baseline | 0.6415 | 0.0000 | 0.0000 | 0.0000
-model | 0.9975 | 0.9972 | 0.9958 | 0.9965
+| Model | Accuracy | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- |
+| baseline | 0.6415 | 0.0000 | 0.0000 | 0.0000 |
+| model | 0.9975 | 0.9972 | 0.9958 | 0.9965 |
 
-Actual / predicted | 0 normal | 1 attack
-0 normal | 1281 | 2
-1 attack | 3 | 714
+For a model predicting no positives, precision is undefined and displayed as 0 by the documented convention. The comparison flags this condition in metrics.json. All metrics are recomputed from predictions in tests.
 
-The confusion matrix uses actual labels as rows and predicted labels as columns, in order 0,1. A false positive is a benign record flagged as attack; a false negative is an attack missed as normal. Actual mistakes (one-based test record numbers) are: [{'record_number': 88, 'actual': 1, 'prediction': 0}, {'record_number': 265, 'actual': 1, 'prediction': 0}, {'record_number': 1397, 'actual': 0, 'prediction': 1}, {'record_number': 1614, 'actual': 1, 'prediction': 0}, {'record_number': 1890, 'actual': 0, 'prediction': 1}]. Complete mistakes and saved predictions are in results/metrics.json and results/predictions.csv; metrics are independently recomputed in tests.
+| Actual / predicted | 0 normal | 1 attack |
+| --- | --- | --- |
+| 0 normal | 1281 | 2 |
+| 1 attack | 3 | 714 |
 
-All three false negatives are Bot flows (test records 88, 265 and 1614), so only 3 of 6 Bot records were detected. Both false positives are BENIGN records from the PortScan file (1397 and 1890), with destination port 8080. This illustrates why aggregate binary recall can hide rare-attack failures. Source CSV line references and selected statistics are in results/error_analysis.json.
+False positives (normal flagged as attack): 2. False negatives (missed attacks): 3. The following are actual errors, up to eight cases; complete source details and statistics are in results/error_analysis.json.
 
-These errors are observed on saved flows and do not establish a root cause. Inspect the corresponding manifest rows and feature values before attributing an error to an attack mechanism. No error example has been fabricated.
+| Test record | Actual type | Predicted | Source CSV line |
+| --- | --- | --- | --- |
+| 88 | Bot | 0 | 111121 |
+| 265 | Bot | 0 | 111384 |
+| 1397 | BENIGN | 1 | 70872 |
+| 1614 | Bot | 0 | 111467 |
+| 1890 | BENIGN | 1 | 238476 |
 
-## 3. Dashboard, tests and limitations
+Test record numbers are one-based. A label identifies the observed error type; feature values alone do not establish its cause. These same-source test results do not establish real-network performance.
 
-The Flask page calls the shared predict_file function and persisted pipeline. Its fixed demo is the first 150 rows of the test set, saved separately without labels or provenance. The page shows total, normal and attack counts and the first 20 predicted alerts, numbered from 1 in input order. These are predictions rather than confirmed incidents.
 
-Input validation checks existence, nonempty data, exact schema column set, duplicate columns, numeric conversion and finite values. Valid reordered columns are explicitly restored to schema order. Invalid input is rejected in full, with HTTP 400 and a readable message; it is never silently shortened. HTTP parameters cannot select files. The CLI allows a predefined invalid-demo fixture. The server binds 127.0.0.1 with debug off. Jinja escapes displayed values [4].
+## 3. Dashboard, validation and limits
 
-Automated tests cover valid-file length and binary predictions, missing/extra/duplicate columns, nonnumeric/NaN/Infinity, empty and absent files, reordered columns, model reload in another process, train/test isolation and metric recomputation. An independent [0,1,1] model stub checks page counts 3/1/2 and alert record numbers 2 and 3; separate real-model tests exercise the complete pipeline. Actual test outcomes are recorded in results/pytest.xml and results/test_record.md.
+The fixed demo contains 150 test-derived records saved without labels or provenance. Flask calls the shared predict_file and persisted pipeline, showing total, predicted normal, predicted attack and the first 20 alerts in input order. Predictions are not confirmed incidents.
 
-The live local server is checked with HTTP requests for valid and invalid configurations. Visual browser review status is recorded in PROGRESS.md. Page templates and error messages are also covered by Flask test-client checks.
+CSV is parsed once with strict quoting and exact row width, preventing pandas from shifting an over-wide row into an index. Validation rejects empty inputs, duplicate/missing/extra columns, nonnumeric/nonfinite values, invalid ports and noninteger/negative packet or flag counts. Valid reordered columns are restored to schema order. Preparation and inference share the same field rules and -1 window exception.
 
-Limitation 1: this is 2017 traffic and only three Friday files, with limited attack variety. It does not represent current threats or a production network. Bot has just 6 test samples, so binary aggregate performance obscures uncertainty for this rare attack.
+The page rejects invalid input with HTTP 400 and a readable message. It offers no uploads or HTTP-selected paths. Binding is 127.0.0.1, debug is off, and requests never train. Jinja escapes rendered values [4].
 
-Limitation 2: removing exact duplicates does not isolate sessions, hosts or time periods. Related flow statistics may appear in both splits, inflating estimates of generalization. Future evaluation should use reliable session/time grouping and independently collected authorized data. No live security claim is made.
+Regression tests cover row-width/quoting failures, range boundaries and sentinel exceptions, real model inference, column reordering, new-process reload, train/test separation, independently computed metrics, fresh extraction without dist, and alternate training seed report generation. An independent [0,1,1] stub verifies total 3, normal 1, attack 2 and alerts 2 and 3. Results and commands are in results/test_record.md and pytest.xml.
 
-## 4. Reproduction, team work and references
+| Original test label | Support | Predicted attack |
+| --- | --- | --- |
+| BENIGN | 1283 | 2 |
+| Bot | 6 | 3 |
+| DDoS | 416 | 416 |
+| PortScan | 295 | 295 |
 
-Create a virtual environment and install the exact versions in requirements.txt. Train using the packaged small training split, evaluate on the fixed test split, run pytest, and start python -m ids.app. README provides the tested commands and the separate optional raw-data preparation step. Source CSVs and assignment files are not changed or included in the ZIP.
+Limitation 1: 2017 traffic and only three Friday files give limited attack coverage. Bot detections are 3/6. Rare-attack support is small; strong aggregate performance can obscure misses.
 
-The submission archive includes code, fitted models, schema, small splits, label-free demo, evaluation evidence and documentation. A clean directory and a new isolated environment are used to validate the archive. See results/reproduction.log for actual outcomes and PROGRESS.md for unresolved issues.
+Limitation 2: exact deduplication does not isolate sessions, hosts or time periods. Correlated flows may remain across splits. A future authorized evaluation needs reliable group keys and independent data, rather than additional tuning on this test set.
 
-Team roles are proposals awaiting confirmation: Member 1 data; Member 2 model/evaluation; Member 3 dashboard; Member 4 testing/safety; Member 5 integration/documentation. These are not claims of completed human contributions. Each member must confirm name, technical work and commit/file evidence, explain one decision, and write their own reflection (up to 200 words).
 
-AI assistance: this agent implemented code, ran local data preparation, trained and evaluated models, wrote tests and drafted documentation. Students must review and understand these artifacts, verify their permitted use under course rules, and complete individual AI declarations. No individual contribution, demo recording or Moodle upload is claimed.
+## 4. Reproduction and team handover
 
-The brief states 20% module weighting on its first page and 30% in the rubric; the team must confirm the correct weighting and deadline with Moodle/tutor. Every member must join the 8-10 minute live/recorded demonstration. Subset redistribution and final submission approval remain human checks; do not publish the course data or package publicly.
+README describes a Python 3.11 virtual environment and exact dependencies. Packaged small splits suffice for training, evaluation, inference and tests. Optional full preparation needs the three original CSVs. Raw data and the assignment stay unchanged. Models, schema and input hashes are linked by run_metadata.json.
 
-References (official resources opened during execution): [1] CIC-IDS2017: https://www.unb.ca/cic/datasets/ids-2017.html (2017 data and labeled flow extraction). [2] https://scikit-learn.org/stable/common_pitfalls.html (consistent preprocessing and leakage). [3] https://scikit-learn.org/stable/modules/model_evaluation.html (classification metrics). [4] https://flask.palletsprojects.com/en/stable/web-security/ (escaping and web safety). No external project code was copied. The assignment is the governing specification; institutional AI/integrity links require student review.
+scripts/package.py creates dist when missing, uses an explicit directory allowlist, excludes originals/environment/caches and checks archive CRC and paths. The fresh-extraction test rebuilds the ZIP without a preexisting dist directory. See results/reproduction.log for isolated-environment command outcomes and PROGRESS.md for current evidence and limitations.
+
+The team must confirm actual names and technical contributions. Suggested responsibilities below are assignments for review, not claims that students completed them:
+
+| Member (confirm name) | Suggested review area | Evidence required |
+| --- | --- | --- |
+| 1 | Data and cleaning | Actual file/commit/issue |
+| 2 | Model and evaluation | Actual file/commit/issue |
+| 3 | Dashboard | Actual file/commit/issue |
+| 4 | Tests and input safety | Actual file/commit/issue |
+| 5 | Integration and documentation | Actual file/commit/issue |
+
+Each member must write an individual statement of at most 200 words, explain a decision and their learning, and complete a separate AI declaration. Templates are supplied. Codex generated and revised code/tests/documentation and executed local experiments; students must review and understand the work. Personal reflection and human contribution are not inferred.
+
+The team must rehearse and record an 8-10 minute demo with all five members, follow tutor submission instructions, and verify the Moodle upload. The brief conflicts on module weighting (20% versus 30%) and omits a specific deadline; confirm both. Public GitHub push was explicitly authorized by the user; course approval and data redistribution conditions remain student responsibilities.
+
+References: [1] CIC-IDS2017 dataset, https://www.unb.ca/cic/datasets/ids-2017.html. [2] scikit-learn common pitfalls, https://scikit-learn.org/stable/common_pitfalls.html. [3] Model evaluation, https://scikit-learn.org/stable/modules/model_evaluation.html. [4] Flask security, https://flask.palletsprojects.com/en/stable/web-security/. Official references were consulted in the initial implementation. Review the institutional AI/integrity resources in the assignment. No external project code was copied.

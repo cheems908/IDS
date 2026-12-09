@@ -13,7 +13,7 @@ def create_app(config=None, predictor=None):
             r=(predictor or predict_file)(demo,ROOT/"artifacts/model.joblib",ROOT/"artifacts/feature_schema.json")
             return render_template("index.html",result=r,error=None)
         except (InputError, OSError, ValueError):
-            return render_template("index.html",result=None,error="Input rejected: check required columns and finite numeric values in the configured local CSV."),400
+            return render_template("index.html",result=None,error="Input rejected: check CSV row widths, required columns, finite numbers and field range/integer constraints in the configured local CSV."),400
     return app
 if __name__=="__main__":
     p=cli(__doc__); p.add_argument("--demo",choices=["valid","invalid"],default="valid"); p.add_argument("--port",type=int,default=5000); a=p.parse_args(); c=load_config(a.config)

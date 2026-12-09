@@ -22,3 +22,18 @@ T8 first sandbox run passed training/evaluation/prediction/16 tests, but socket 
 User requested selecting deliverables, committing and pushing. Selected source/config/pinned dependencies, small processed splits and manifest, label-free demo, fitted model/schema, tests, evaluation evidence and report drafts. Excluded raw CSVs, assignment DOCX, execution-plan input, virtual environment/caches and regenerable dist ZIP. Remote cheems908/IDS was observed public; push is pending user choice because the coursework specifies a private shared repository. Earlier no-commit/no-upload statements describe the original development run.
 
 Pre-commit validation: `python -m pytest -q`: 16 passed in 3.60s. Selected files scanned for common private-key/token patterns: no matches. PDF/joblib marked binary in .gitattributes for correct Git handling.
+
+## Review remediation
+User's later audit confirmed browser counts 150/96/54 and invalid-file 400. User authorized public push; c67eec6 was pushed to origin/main in the previous follow-up. Historical pending/no-push entries above describe earlier states.
+
+- CSV row-width issue: replaced pandas file parsing with single strict csv parsing, rejecting over/under-width records, blank data rows and malformed quotes before DataFrame conversion.
+- Range issue: preparation/inference now share field_constraints and constraint_violations. Ports use integer 0..65535, packet/flag counts nonnegative integers, existing length/duration minima preserved. Window fields permit -1; timing/mean exceptions tested. Schema version 2 records constraints. Full raw preparation found zero additional constraint violations; sampled data and model evaluation unchanged.
+- Packaging issue: create target parent directory; regression builds/extracts/rebuilds without dist.
+- Report issue: preparation config saved separately, actual forest parameters read from artifact, counts/errors/diagnostics joined from predictions and manifest. Hash/metric consistency checked before report generation; seed-43 retrain/evaluate/report regression passed. Evaluation regenerates error details and summary. Python dict/list prose replaced with tables.
+- Commands: prepare_data, train, evaluate, scripts/build_docs.py; pytest --junitxml=results/pytest.xml: 34 passed in 11.78s. Report remains 4 pages; all four rendered with pdftoppm and inspected; no overlap/cropping. Full fresh-environment reproduction completed successfully with scripts/reproduce.py --offline --cache-dir /tmp/ids-uv: install, train, evaluate, predict, all 34 tests, real HTTP 200/400, report generation and no-dist repackaging all exit 0.
+- Human-only material: names, actual contributions, personal statements/AI declarations, recorded demo and Moodle submission remain unconfirmed. No fabricated completions.
+
+Final checks: updated preparation repeated twice with byte-identical train/test/manifest/audit/schema hashes. Original raw hashes unchanged. Train/test/model hashes equal prior c67eec6 artifacts. Latest local pytest: 34 passed in 11.39s; clean-environment run also passed all 34. Updated local ZIP rebuilt after documentation/evidence refresh; CRC/path checks passed. No new commit or push performed during this remediation.
+
+## Remediation commit preparation (2026-12-09)
+User explicitly requested committing and pushing the selected remediation deliverables to the existing public origin/main. Pre-commit rerun: `.venv/bin/python -m pytest -q` passed all 34 tests in 10.09s. Includes all four review fixes, regression tests, schema/metadata, audit and reproduction evidence, README and updated report. Raw CSVs, assignment, environment, caches and dist ZIP remain excluded.

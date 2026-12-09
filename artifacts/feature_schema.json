@@ -1,5 +1,142 @@
 {
-  "version": 1,
+  "version": 2,
+  "constraints": {
+    "Destination Port": {
+      "min": 0,
+      "max": 65535,
+      "integer": true
+    },
+    "Flow Duration": {
+      "min": 0
+    },
+    "Total Fwd Packets": {
+      "min": 0,
+      "integer": true
+    },
+    "Total Backward Packets": {
+      "min": 0,
+      "integer": true
+    },
+    "Total Length of Fwd Packets": {
+      "min": 0
+    },
+    "Total Length of Bwd Packets": {
+      "min": 0
+    },
+    "Fwd Packet Length Max": {
+      "min": 0
+    },
+    "Fwd Packet Length Min": {
+      "min": 0
+    },
+    "Fwd Packet Length Mean": {
+      "min": 0
+    },
+    "Fwd Packet Length Std": {
+      "min": 0
+    },
+    "Bwd Packet Length Max": {
+      "min": 0
+    },
+    "Bwd Packet Length Min": {
+      "min": 0
+    },
+    "Bwd Packet Length Mean": {
+      "min": 0
+    },
+    "Bwd Packet Length Std": {
+      "min": 0
+    },
+    "Fwd PSH Flags": {
+      "min": 0,
+      "integer": true
+    },
+    "Bwd PSH Flags": {
+      "min": 0,
+      "integer": true
+    },
+    "Fwd URG Flags": {
+      "min": 0,
+      "integer": true
+    },
+    "Bwd URG Flags": {
+      "min": 0,
+      "integer": true
+    },
+    "Fwd Header Length": {
+      "min": 0
+    },
+    "Bwd Header Length": {
+      "min": 0
+    },
+    "Min Packet Length": {
+      "min": 0
+    },
+    "Max Packet Length": {
+      "min": 0
+    },
+    "Packet Length Mean": {
+      "min": 0
+    },
+    "Packet Length Std": {
+      "min": 0
+    },
+    "Packet Length Variance": {
+      "min": 0
+    },
+    "FIN Flag Count": {
+      "min": 0,
+      "integer": true
+    },
+    "SYN Flag Count": {
+      "min": 0,
+      "integer": true
+    },
+    "RST Flag Count": {
+      "min": 0,
+      "integer": true
+    },
+    "PSH Flag Count": {
+      "min": 0,
+      "integer": true
+    },
+    "ACK Flag Count": {
+      "min": 0,
+      "integer": true
+    },
+    "URG Flag Count": {
+      "min": 0,
+      "integer": true
+    },
+    "CWE Flag Count": {
+      "min": 0,
+      "integer": true
+    },
+    "ECE Flag Count": {
+      "min": 0,
+      "integer": true
+    },
+    "Subflow Fwd Packets": {
+      "min": 0,
+      "integer": true
+    },
+    "Subflow Bwd Packets": {
+      "min": 0,
+      "integer": true
+    },
+    "Init_Win_bytes_forward": {
+      "min": -1,
+      "integer": true
+    },
+    "Init_Win_bytes_backward": {
+      "min": -1,
+      "integer": true
+    },
+    "act_data_pkt_fwd": {
+      "min": 0,
+      "integer": true
+    }
+  },
   "features": [
     "Destination Port",
     "Flow Duration",

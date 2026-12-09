@@ -3,7 +3,7 @@ import csv, hashlib
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from .schema import ROOT, cli, load_config, save
+from .schema import ROOT, cli, load_config, save, constraint_violations, field_constraints
 
 def sha(path):
     h = hashlib.sha256()
@@ -12,14 +12,14 @@ def sha(path):
     return h.hexdigest()
 def counts(s): return {str(k): int(v) for k,v in s.value_counts().items()}
 def prepare(c):
-    pieces=[]; audit={"files":[], "negative_rule":"Reject negatives in packet/byte counts, lengths and duration. Other negative statistics audited only."}
+    pieces=[]; audit={"files":[], "negative_rule":"Reject negatives in packet/byte counts, lengths and duration. Ports must be integers in 0..65535; packet and flag counts are nonnegative integers. Window fields allow -1 sentinel. Other negative statistics audited only."}
     features=None
     for name in c["raw_files"]:
         path=ROOT/name
         with path.open(newline="") as f: raw=next(csv.reader(f))
         names=[s.strip() for s in raw]
         unique=list(dict.fromkeys(names)); duplicates={n:[i for i,v in enumerate(names) if v==n] for n in unique if names.count(n)>1}
-        entry={"file":name,"sha256":sha(path),"raw_rows":0,"original_labels":{},"invalid_rows":0,"negative_rows":0,"negative_values_by_column":{},"duplicate_columns":duplicates}
+        entry={"file":name,"sha256":sha(path),"raw_rows":0,"original_labels":{},"invalid_rows":0,"negative_rows":0,"constraint_rows":0,"constraint_values_by_column":{},"negative_values_by_column":{},"duplicate_columns":duplicates}
         for chunk in pd.read_csv(path,header=0,names=[f"c{i}" for i in range(len(names))],chunksize=50000):
             entry["raw_rows"]+=len(chunk)
             for n,idx in duplicates.items():
@@ -43,13 +43,20 @@ def prepare(c):
             nonnegative=[n for n in features if any(t in n.lower() for t in ["length","total fwd packets","total backward packets","flow duration"])]
             negative=(d[nonnegative]<0).any(axis=1)
             entry["negative_rows"]+=int((valid&negative).sum())
-            keep=valid&~negative
+            violations=constraint_violations(d)
+            outside=violations.any(axis=1)
+            entry["constraint_rows"]+=int((valid&~negative&outside).sum())
+            for col in violations:
+                entry["constraint_values_by_column"][col]=entry["constraint_values_by_column"].get(col,0)+int(violations[col].sum())
+            keep=valid&~negative&~outside
             d=d.loc[keep].copy(); d["original_label"]=label.loc[keep]; d["source"]=name; d["source_row"]=chunk.index[keep]+2
             pieces.append(d)
         entry["binary_counts"]={"0":entry["original_labels"].get("BENIGN",0),"1":sum(v for k,v in entry["original_labels"].items() if k!="BENIGN")}
         audit["files"].append(entry)
     d=pd.concat(pieces,ignore_index=True)
-    audit["after_invalid_and_negative"]=len(d)
+    audit["after_invalid_and_negative"]=sum(e["raw_rows"]-e["invalid_rows"]-e["negative_rows"] for e in audit["files"])
+    audit["after_constraints"]=len(d)
+    audit["preparation_config"]=c
     # Full feature equality, not label equality, determines conflicting groups.
     conflict=d.groupby(features,dropna=False,sort=False)["original_label"].transform("nunique")>1
     audit["conflicting_rows_removed"]=int(conflict.sum()); d=d.loc[~conflict]
@@ -70,7 +77,7 @@ def prepare(c):
     pd.DataFrame(manifest).to_csv(ROOT/"data/processed/manifest.csv",index=False)
     test[features].head(150).to_csv(ROOT/"data/demo/demo.csv",index=False)
     test[features].head(3).drop(columns=features[0]).to_csv(ROOT/"tests/fixtures/missing.csv",index=False)
-    save("artifacts/feature_schema.json",dict(version=1,features=features,dtype="float64",label_mapping={"BENIGN":0,"attack":1}))
+    save("artifacts/feature_schema.json",dict(version=2,constraints=field_constraints(features),features=features,dtype="float64",label_mapping={"BENIGN":0,"attack":1}))
     audit["sample_requested"]=c["sample_size"]; audit["sample_actual"]=n
     audit["demo"]={"split":"test","rows":150,"selection":"first rows in persisted test order"}
     audit["split_limitation"]="No reliable flow association key in supplied aggregate CSVs; stratified random split may contain correlated flows."

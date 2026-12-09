@@ -1,0 +1,22 @@
+[
+  {
+    "original_label": "BENIGN",
+    "support": 1283,
+    "predicted_attack": 2
+  },
+  {
+    "original_label": "Bot",
+    "support": 6,
+    "predicted_attack": 3
+  },
+  {
+    "original_label": "DDoS",
+    "support": 416,
+    "predicted_attack": 416
+  },
+  {
+    "original_label": "PortScan",
+    "support": 295,
+    "predicted_attack": 295
+  }
+]

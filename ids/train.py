@@ -17,6 +17,6 @@ def train(c):
         model.fit(x,y); path=ROOT/f"artifacts/{name}.joblib"; joblib.dump(model,path)
         assert np.array_equal(model.predict(x.head(10)),joblib.load(path).predict(x.head(10)))
     audit=json.loads((ROOT/"results/data_audit.json").read_text())
-    save("artifacts/run_metadata.json",dict(config=c,python=platform.python_version(),versions={p:importlib.metadata.version(p) for p in ["pandas","numpy","scikit-learn","flask","joblib","pytest"]},inputs=audit["files"],split={s:audit[s] for s in ["train","test"]},hashes={p:sha(ROOT/p) for p in ["artifacts/model.joblib","artifacts/baseline.joblib","artifacts/feature_schema.json","data/processed/train.csv","data/processed/test.csv"]}))
+    save("artifacts/run_metadata.json",dict(config=c,python=platform.python_version(),versions={p:importlib.metadata.version(p) for p in ["pandas","numpy","scikit-learn","flask","joblib","pytest"]},inputs=audit["files"],model_parameters=joblib.load(ROOT/"artifacts/model.joblib").steps[-1][1].get_params(),split={s:audit[s] for s in ["train","test"]},hashes={p:sha(ROOT/p) for p in ["artifacts/model.joblib","artifacts/baseline.joblib","artifacts/feature_schema.json","data/processed/train.csv","data/processed/test.csv"]}))
     print("Saved fitted baseline, pipeline and linked metadata")
 if __name__=="__main__": train(load_config(cli(__doc__).parse_args().config))

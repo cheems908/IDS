@@ -6,6 +6,7 @@ files=[root/n for n in ['README.md','requirements.txt','config.json','.gitignore
 for directory in ['ids','tests','scripts','docs','artifacts','results','data']:
     files.extend(p for p in (root/directory).rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix!='.pyc')
 target=root/'dist/SCC252_IDS_submission.zip'
+target.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as z:
     for p in sorted(files): z.write(p,p.relative_to(root))
 with zipfile.ZipFile(target) as z:

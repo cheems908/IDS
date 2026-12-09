@@ -61,3 +61,79 @@ def test_model_responds_to_inputs(demo):
     for name in ['baseline','model']:
         model=joblib.load(ROOT/f'artifacts/{name}.joblib')
         assert len(model.predict(demo.head(2)))==2
+
+@pytest.mark.parametrize('kind',['wide','short','blank','bad_quote'])
+def test_csv_row_width_and_syntax(kind,demo,tmp_path,schema):
+    import csv
+    p=tmp_path/'malformed.csv'
+    with p.open('w',newline='') as f:
+        writer=csv.writer(f);writer.writerow(demo.columns)
+        row=demo.iloc[0].tolist()
+        if kind=='wide': writer.writerow(row+['999'])
+        elif kind=='short': writer.writerow(row[:-1])
+        elif kind=='blank': writer.writerow([])
+        else: f.write('"unterminated')
+    with pytest.raises(InputError): read_input(p,schema)
+
+@pytest.mark.parametrize('field,value',[
+    ('Total Fwd Packets',-1),('Total Backward Packets',0.5),
+    ('Subflow Fwd Packets',-1),('SYN Flag Count',0.5),
+    ('Destination Port',70000),('Destination Port',-1),('Destination Port',53.5),
+    ('Flow Duration',-1),('Fwd Packet Length Mean',-0.1),
+    ('Init_Win_bytes_forward',-2),('Init_Win_bytes_backward',0.5)])
+def test_physical_constraints(field,value,demo,tmp_path,schema):
+    p=tmp_path/'physical.csv';d=demo.head(1).copy().astype(float);d.loc[0,field]=value;d.to_csv(p,index=False)
+    with pytest.raises(InputError,match='constraints'):read_input(p,schema)
+
+def test_constraint_boundaries_and_exceptions(demo,tmp_path,schema):
+    from ids.schema import constraint_violations
+    d=demo.head(2).copy().astype(float)
+    d['Destination Port']=[0,65535];d['Total Fwd Packets']=[0,1]
+    d['Init_Win_bytes_forward']=[-1,0];d['Init_Win_bytes_backward']=[-1,65535]
+    d['Flow IAT Min']=-1;d['Fwd Packet Length Mean']=0.5
+    assert not constraint_violations(d).any().any()
+    p=tmp_path/'boundaries.csv';d.to_csv(p,index=False)
+    assert len(read_input(p,schema))==2
+
+def copy_project(target):
+    import shutil
+    target.mkdir(exist_ok=True)
+    for name in ['ids','tests','scripts','docs','artifacts','results','data']:
+        shutil.copytree(ROOT/name,target/name,ignore=shutil.ignore_patterns('__pycache__'))
+    for name in ['README.md','requirements.txt','config.json','.gitignore']:
+        shutil.copy2(ROOT/name,target/name)
+
+def test_fresh_zip_rebuild_without_dist(tmp_path):
+    import zipfile
+    project=tmp_path/'project';copy_project(project)
+    assert not (project/'dist').exists()
+    subprocess.run([sys.executable,'scripts/package.py'],cwd=project,check=True,capture_output=True)
+    extracted=tmp_path/'extracted'
+    with zipfile.ZipFile(project/'dist/SCC252_IDS_submission.zip') as z:z.extractall(extracted)
+    assert not (extracted/'dist').exists()
+    subprocess.run([sys.executable,'scripts/package.py'],cwd=extracted,check=True,capture_output=True)
+    with zipfile.ZipFile(extracted/'dist/SCC252_IDS_submission.zip') as z:
+        assert z.testzip() is None
+        assert 'ids/schema.py' in z.namelist()
+        assert not any('pcap_ISCX.csv' in p or '.venv' in p for p in z.namelist())
+
+def test_report_uses_actual_run_and_errors(tmp_path):
+    project=tmp_path/'alternate';copy_project(project)
+    config=json.loads((project/'config.json').read_text());config['seed']=43
+    (project/'config.json').write_text(json.dumps(config))
+    for args in [['-m','ids.train'],['-m','ids.evaluate'],['scripts/build_docs.py']]:
+        subprocess.run([sys.executable]+args,cwd=project,check=True,capture_output=True)
+    text=(project/'docs/report.md').read_text()
+    assert 'random_state=43' in text and 'random_state=42' not in text
+    meta=json.loads((project/'artifacts/run_metadata.json').read_text())
+    # Preparation seed remains distinct: changing only the training seed must not rewrite data history.
+    assert f'Preparation seed {meta["config"]["seed"]}' not in text
+    preds=pd.read_csv(project/'results/predictions.csv')
+    manifest=pd.read_csv(project/'data/processed/manifest.csv');manifest=manifest[manifest.split=='test'].reset_index(drop=True)
+    errors=preds.index[preds.actual!=preds.model]
+    for i in errors[:8]:
+        assert f'| {i+1} | {manifest.iloc[i].original_label} | {preds.model[i]} | {manifest.iloc[i].source_row} |' in text
+    # Stale data cannot silently produce a seemingly valid report.
+    with (project/'data/processed/test.csv').open('a') as f:f.write('\n')
+    r=subprocess.run([sys.executable,'scripts/build_docs.py'],cwd=project,capture_output=True,text=True)
+    assert r.returncode!=0 and 'Stale experiment artifact' in r.stderr
