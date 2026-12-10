@@ -10,10 +10,16 @@ from sklearn.feature_selection import VarianceThreshold
 from .schema import ROOT, cli, load_config, save
 from .prepare_data import sha
 
+def random_forest_pipeline(seed):
+    return make_pipeline(
+        VarianceThreshold(),
+        RandomForestClassifier(n_estimators=100, random_state=seed, n_jobs=-1),
+    )
+
 def train(c):
     d=pd.read_csv(ROOT/"data/processed/train.csv"); y=d.pop("label")
     schema=json.loads((ROOT/"artifacts/feature_schema.json").read_text()); x=d[schema["features"]]
-    for name,model in [("baseline",DummyClassifier(strategy="most_frequent")),("model",make_pipeline(VarianceThreshold(),RandomForestClassifier(n_estimators=100,random_state=c["seed"],n_jobs=-1)))]:
+    for name,model in [("baseline",DummyClassifier(strategy="most_frequent")),("model",random_forest_pipeline(c["seed"]))]:
         model.fit(x,y); path=ROOT/f"artifacts/{name}.joblib"; joblib.dump(model,path)
         assert np.array_equal(model.predict(x.head(10)),joblib.load(path).predict(x.head(10)))
     audit=json.loads((ROOT/"results/data_audit.json").read_text())
