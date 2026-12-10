@@ -1,0 +1,134 @@
+{
+  "data": "data/processed/train.csv",
+  "data_sha256": "cb838742e0fa569effb9d6cb8aac9b836beda96cb46aae6ca6ed74f37398f90a",
+  "training_rows": 8000,
+  "normal_rows": 5131,
+  "attack_rows": 2869,
+  "positive_label": 1,
+  "folds": 5,
+  "seed": 42,
+  "python": "3.13.7",
+  "versions": {
+    "pandas": "2.3.2",
+    "scikit-learn": "1.7.2",
+    "numpy": "2.2.6"
+  },
+  "models": [
+    {
+      "model": "Random Forest",
+      "out_of_fold": {
+        "f1": 0.9956331877729258,
+        "recall": 0.9933774834437086,
+        "false_positives": 6,
+        "true_negatives": 5125,
+        "false_negatives": 19,
+        "true_positives": 2850
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "f1": 0.9938757655293088,
+          "recall": 0.9912739965095986,
+          "false_positives": 2,
+          "true_negatives": 1025,
+          "false_negatives": 5,
+          "true_positives": 568
+        },
+        {
+          "fold": 2,
+          "f1": 0.9947643979057592,
+          "recall": 0.9930313588850174,
+          "false_positives": 2,
+          "true_negatives": 1024,
+          "false_negatives": 4,
+          "true_positives": 570
+        },
+        {
+          "fold": 3,
+          "f1": 0.9947552447552448,
+          "recall": 0.9912891986062717,
+          "false_positives": 1,
+          "true_negatives": 1025,
+          "false_negatives": 5,
+          "true_positives": 569
+        },
+        {
+          "fold": 4,
+          "f1": 0.9965095986038395,
+          "recall": 0.9947735191637631,
+          "false_positives": 1,
+          "true_negatives": 1025,
+          "false_negatives": 3,
+          "true_positives": 571
+        },
+        {
+          "fold": 5,
+          "f1": 0.9982547993019197,
+          "recall": 0.9965156794425087,
+          "false_positives": 0,
+          "true_negatives": 1026,
+          "false_negatives": 2,
+          "true_positives": 572
+        }
+      ]
+    },
+    {
+      "model": "Logistic Regression",
+      "out_of_fold": {
+        "f1": 0.9638225255972697,
+        "recall": 0.9843150923666782,
+        "false_positives": 167,
+        "true_negatives": 4964,
+        "false_negatives": 45,
+        "true_positives": 2824
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "f1": 0.9659284497444633,
+          "recall": 0.9895287958115183,
+          "false_positives": 34,
+          "true_negatives": 993,
+          "false_negatives": 6,
+          "true_positives": 567
+        },
+        {
+          "fold": 2,
+          "f1": 0.958974358974359,
+          "recall": 0.9773519163763066,
+          "false_positives": 35,
+          "true_negatives": 991,
+          "false_negatives": 13,
+          "true_positives": 561
+        },
+        {
+          "fold": 3,
+          "f1": 0.961439588688946,
+          "recall": 0.9773519163763066,
+          "false_positives": 32,
+          "true_negatives": 994,
+          "false_negatives": 13,
+          "true_positives": 561
+        },
+        {
+          "fold": 4,
+          "f1": 0.9635901778154107,
+          "recall": 0.9912891986062717,
+          "false_positives": 38,
+          "true_negatives": 988,
+          "false_negatives": 5,
+          "true_positives": 569
+        },
+        {
+          "fold": 5,
+          "f1": 0.9691780821917808,
+          "recall": 0.9860627177700348,
+          "false_positives": 28,
+          "true_negatives": 998,
+          "false_negatives": 8,
+          "true_positives": 566
+        }
+      ]
+    }
+  ]
+}

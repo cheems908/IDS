@@ -54,3 +54,13 @@ Regression tests now include malformed row widths and quoting, physical constrai
 After regenerating models/evaluation, rebuild the report with `python scripts/build_docs.py`. It preserves four pages and generates proper Markdown tables. Named human contributions still require confirmation; the report does not invent them.
 
 To rebuild and verify the packaged project in a temporary directory and a new environment, run `python scripts/reproduce.py` (requires uv). Add `--offline` if all pinned wheels are already cached, and optionally `--cache-dir /path/to/cache`. It trains, evaluates, predicts, runs all tests, checks real local HTTP, rebuilds the report and repackages with no preexisting dist. This requires permission to bind localhost ports. Its actual outcomes are saved to results/reproduction.log. Final ZIPs are local artifacts; the script does not push or upload.
+
+## Optional comparison on the training set
+
+```bash
+python -m ids.compare_models --config config.json
+```
+
+The two classifiers use the same five stratified folds from `data/processed/train.csv`, with the configured seed. Random forest uses the existing training pipeline. Logistic regression fits its standardization within each fold. Each training row contributes one out-of-fold prediction per model. Attack is the positive class. A false positive is a normal row predicted as an attack.
+
+The command prints the pooled F1, recall and total false positives and writes pooled and per-fold results to `results/cross_validation.json`, with the input hash and package versions. This comparison uses only the training split. The holdout evaluation and dashboard still use the existing model artifacts.
