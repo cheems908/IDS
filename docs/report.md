@@ -94,11 +94,13 @@ The team must confirm actual names and technical contributions. Suggested respon
 
 | Member (confirm name) | Suggested review area | Evidence required |
 | --- | --- | --- |
-| 1 | Data and cleaning | Actual file/commit/issue |
-| 2 | Model and evaluation | Actual file/commit/issue |
-| 3 | Dashboard | Actual file/commit/issue |
-| 4 | Tests and input safety | Actual file/commit/issue |
-| 5 | Integration and documentation | Actual file/commit/issue |
+| 1 | Data preparation, cleaning and train/test split | Actual file/commit/issue |
+| 2 | Baseline and classifier training | Actual file/commit/issue |
+| 3 | Model evaluation and error analysis | Actual file/commit/issue |
+| 4 | Flask dashboard and prediction display | Actual file/commit/issue |
+| 5 | Input validation and testing | Actual file/commit/issue |
+| 6 | System integration and reproduction testing | Actual file/commit/issue |
+| 7 | Technical documentation and setup verification | Actual file/commit/issue |
 
 Each member must write an individual statement of at most 200 words, explain a decision and their learning, and complete a separate AI declaration. Templates are supplied. Codex generated and revised code/tests/documentation and executed local experiments; students must review and understand the work. Personal reflection and human contribution are not inferred.
 
