@@ -94,12 +94,24 @@ function setupAnalysisForm(form) {
   const model = document.getElementById("analysis-model");
   const status = document.getElementById("analysis-status");
   const demo = document.getElementById("use-demo");
+  const filename = document.getElementById("csv-filename");
+  const submitLabel = document.getElementById("analyze-label");
+
+  function showFilename() {
+    const name = file.files[0]?.name || filename.dataset.demoName;
+    filename.textContent = name;
+    filename.title = name;
+  }
+
+  file.addEventListener("change", showFilename);
+  showFilename();
 
   demo.addEventListener("click", event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (submit.disabled) return;
     file.value = "";
+    showFilename();
     form.requestSubmit();
   });
 
@@ -110,7 +122,7 @@ function setupAnalysisForm(form) {
     if (!file.files.length) data.delete("csv");
     file.disabled = model.disabled = submit.disabled = true;
     form.setAttribute("aria-busy", "true");
-    submit.textContent = "Analyzing…";
+    submitLabel.textContent = "Analyzing…";
     status.classList.remove("has-error");
     status.textContent = "";
 
@@ -134,7 +146,7 @@ function setupAnalysisForm(form) {
     } finally {
       file.disabled = model.disabled = submit.disabled = false;
       form.removeAttribute("aria-busy");
-      submit.textContent = "Analyze";
+      submitLabel.textContent = "Analyze";
     }
   });
 }
