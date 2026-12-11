@@ -34,8 +34,8 @@ def test_known_dashboard():
     def fixed(*args): return dict(total=3,normal=1,attack=2,records=[dict(record_number=i+1,prediction=p) for i,p in enumerate([0,1,1])])
     page=create_app(predictor=fixed).test_client().get('/')
     assert page.status_code==200
-    for text in ['Total: 3','Normal: 1','Attack: 2','<td>2</td><td>1</td>','<td>3</td><td>1</td>']: assert text in page.text
-    assert '<td>1</td><td>0</td>' not in page.text
+    for text in ['Total: 3','Normal: 1','Attack: 2','View record 2','View record 3']: assert text in page.text
+    assert 'View record 1' not in page.text
 def test_real_dashboard():
     assert create_app().test_client().get('/').status_code==200
     assert create_app({'demo':'tests/fixtures/missing.csv'}).test_client().get('/').status_code==400

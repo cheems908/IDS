@@ -1,6 +1,6 @@
 # Offline intrusion detection coursework
 
-Python 3.11 was tested. Uses only saved, authorized CIC-IDS2017 flow CSVs. No capture, scans, uploads, blocking or live analysis. Start from the extracted project root.
+Python 3.11 was tested. The app runs locally on saved, authorized CIC-IDS2017 flow CSVs. Start from the extracted project root.
 
 ```bash
 uv venv .venv --python 3.11
@@ -14,7 +14,11 @@ python scripts/http_smoke.py
 python -m ids.app --config config.json
 ```
 
-Open http://127.0.0.1:5000. Stop with Ctrl-C. To show the fixed invalid-file example:
+Open http://127.0.0.1:5000. The dashboard starts with the approved demo CSV and the saved random forest. To analyze another file, choose a UTF-8 CSV with the same feature columns as `data/demo/demo.csv` and no label column, select a model, and click **Analyze**. Use **Use demo CSV** to return to the configured demo. Requests are limited to 8 MB and the service binds to loopback.
+
+The dashboard also includes a saved logistic regression model. To rebuild it from the training split in your Python environment, run `python -m ids.train --logistic-only`.
+
+Stop the dashboard with Ctrl-C. The following command starts it with the fixed invalid-file example.
 
 ```bash
 python -m ids.app --config config.json --demo invalid
@@ -63,4 +67,4 @@ python -m ids.compare_models --config config.json
 
 The two classifiers use the same five stratified folds from `data/processed/train.csv`, with the configured seed. Random forest uses the existing training pipeline. Logistic regression fits its standardization within each fold. Each training row contributes one out-of-fold prediction per model. Attack is the positive class. A false positive is a normal row predicted as an attack.
 
-The command prints the pooled F1, recall and total false positives and writes pooled and per-fold results to `results/cross_validation.json`, with the input hash and package versions. This comparison uses only the training split. The holdout evaluation and dashboard still use the existing model artifacts.
+The command prints the pooled F1, recall and total false positives and writes pooled and per-fold results to `results/cross_validation.json`, with the input hash and package versions. This comparison uses only the training split. The dashboard's logistic regression is fitted separately on the complete training split using the same pipeline.

@@ -81,7 +81,77 @@ function setupAlerts(table) {
   });
 }
 
-const recordMap = document.getElementById("record-map");
-const alertsTable = document.getElementById("alerts-table");
-if (recordMap) setupRecords(recordMap);
-if (alertsTable) setupAlerts(alertsTable);
+function setupResults() {
+  const recordMap = document.getElementById("record-map");
+  const alertsTable = document.getElementById("alerts-table");
+  if (recordMap) setupRecords(recordMap);
+  if (alertsTable) setupAlerts(alertsTable);
+}
+
+function setupAnalysisForm(form) {
+  const submit = document.getElementById("analyze");
+  const file = document.getElementById("analysis-csv");
+  const model = document.getElementById("analysis-model");
+  const status = document.getElementById("analysis-status");
+  const demo = document.getElementById("use-demo");
+  const filename = document.getElementById("csv-filename");
+  const submitLabel = document.getElementById("analyze-label");
+
+  function showFilename() {
+    const name = file.files[0]?.name || filename.dataset.demoName;
+    filename.textContent = name;
+    filename.title = name;
+  }
+
+  file.addEventListener("change", showFilename);
+  showFilename();
+
+  demo.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (submit.disabled) return;
+    file.value = "";
+    showFilename();
+    form.requestSubmit();
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const data = new FormData(form);
+    if (!file.files.length) data.delete("csv");
+    file.disabled = model.disabled = submit.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    submitLabel.textContent = "Analyzing…";
+    status.classList.remove("has-error");
+    status.textContent = "";
+
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: data,
+        headers: { Accept: "text/html" }
+      });
+      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      const source = page.getElementById("analysis-source");
+      const results = page.getElementById("analysis-results");
+      if (!source || !results) throw new Error("Missing dashboard response");
+      document.getElementById("analysis-source").replaceWith(source);
+      document.getElementById("analysis-results").replaceWith(results);
+      setupResults();
+      status.textContent = response.ok ? "Analysis complete." : "Analysis failed. See the error below.";
+    } catch {
+      status.classList.add("has-error");
+      status.textContent = "Could not load the analysis. Check the local dashboard and try again.";
+    } finally {
+      file.disabled = model.disabled = submit.disabled = false;
+      form.removeAttribute("aria-busy");
+      submitLabel.textContent = "Analyze";
+    }
+  });
+}
+
+setupResults();
+if (window.fetch && window.FormData && HTMLFormElement.prototype.requestSubmit) {
+  setupAnalysisForm(document.getElementById("analysis-form"));
+}
