@@ -44,17 +44,39 @@
   <main class="wrap">
     <div class="page-heading">
       <h1>Traffic overview</h1>
-      <div class="source">
-        <span>{{ icon('file') }}{{ filename }}</span>
-        <span>{{ icon('model') }}Random forest</span>
+      <div id="analysis-source" class="source" aria-label="Current analysis">
+        {% if filename %}<span>{{ icon('file') }}<bdi title="{{ filename }}">{{ filename }}</bdi></span>{% endif %}
+        {% if model_label %}<span>{{ icon('model') }}{{ model_label }}</span>{% endif %}
       </div>
     </div>
+    <form id="analysis-form" class="panel analysis-controls" method="post" action="{{ url_for('index') }}"
+          enctype="multipart/form-data" aria-label="Analysis settings">
+      <div class="control-field file-field">
+        <div class="field-heading">
+          <label for="analysis-csv">CSV file</label>
+          <a id="use-demo" href="{{ url_for('index') }}">Use demo CSV</a>
+        </div>
+        <input id="analysis-csv" name="csv" type="file" accept=".csv,text/csv"
+               aria-describedby="csv-hint">
+        <small id="csv-hint">Defaults to {{ demo_filename }}.</small>
+      </div>
+      <div class="control-field">
+        <label for="analysis-model">Classifier</label>
+        <select id="analysis-model" name="model">
+          {% for key, label in models.items() %}
+            <option value="{{ key }}" {% if key == selected_model %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" id="analyze" class="analyze-button">Analyze</button>
+      <p id="analysis-status" class="analysis-status" role="status" aria-live="polite"></p>
+    </form>
+    <div id="analysis-results">
     {% if error %}
       <section class="panel error-panel" role="alert">
         {{ icon('warning') }}
-        <h2>Unable to read the input</h2>
+        <h2>Analysis unavailable</h2>
         <p>{{ error }}</p>
-        <p>Correct <strong>{{ filename }}</strong> and reload this page.</p>
       </section>
     {% else %}
       {% set alerts = result.records | selectattr('prediction', 'equalto', 1) | list %}
@@ -184,6 +206,7 @@
       </dialog>
       <script id="record-data" type="application/json">{{ result.records | tojson }}</script>
     {% endif %}
+    </div>
   </main>
 </body>
 </html>

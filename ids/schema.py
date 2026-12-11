@@ -1,4 +1,6 @@
 import argparse, csv, json
+from contextlib import nullcontext
+from io import TextIOBase
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -55,11 +57,17 @@ def constraint_violations(x):
     return pd.DataFrame(violations, index=x.index)
 
 def read_input(path, schema):
-    p = Path(path)
-    if not p.is_file(): raise InputError("Input file does not exist")
+    """Validate a CSV supplied as a local path or a text stream."""
     try:
+        if isinstance(path, TextIOBase):
+            source = nullcontext(path)
+        else:
+            local_path = Path(path)
+            if not local_path.is_file():
+                raise InputError("Input file does not exist")
+            source = local_path.open(newline="", encoding="utf-8-sig")
         # Parse once with csv so pandas cannot reinterpret an over-wide row as an index.
-        with p.open(newline="", encoding="utf-8") as f:
+        with source as f:
             reader = csv.reader(f, strict=True)
             header = next(reader, [])
             if not header: raise InputError("Empty input file")
@@ -81,5 +89,7 @@ def read_input(path, schema):
         if bad_columns: raise InputError(f"Values violate field range/integer constraints: {bad_columns}")
         return x
     except InputError: raise
-    except (ValueError, OSError, UnicodeError, csv.Error, pd.errors.ParserError) as e:
+    except UnicodeError as e:
+        raise InputError("The CSV must use UTF-8 encoding") from e
+    except (ValueError, OSError, csv.Error, pd.errors.ParserError) as e:
         raise InputError("Invalid CSV or nonnumeric value") from e

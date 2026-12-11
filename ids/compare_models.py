@@ -1,18 +1,14 @@
 """Compare random forest and logistic regression on shared training folds."""
-import json
 import platform
 from importlib.metadata import version
 
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, f1_score, recall_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
 
 from .prepare_data import sha
 from .schema import ROOT, cli, load_config, save
-from .train import random_forest_pipeline
+from .train import logistic_regression_pipeline, random_forest_pipeline, training_data
 
 
 def score(actual, predicted):
@@ -29,20 +25,14 @@ def score(actual, predicted):
 
 def compare(config):
     train_path = ROOT / "data/processed/train.csv"
-    schema_path = ROOT / "artifacts/feature_schema.json"
-    data = pd.read_csv(train_path)
-    y = data.pop("label")
-    features = json.loads(schema_path.read_text())["features"]
-    x = data[features]
+    x, y = training_data()
 
     seed = config["seed"]
     split = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
     folds = list(split.split(x, y))
     models = {
         "Random Forest": random_forest_pipeline(seed),
-        "Logistic Regression": make_pipeline(
-            StandardScaler(), LogisticRegression(max_iter=1000)
-        ),
+        "Logistic Regression": logistic_regression_pipeline(),
     }
 
     models_results = []
