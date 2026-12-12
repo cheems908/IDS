@@ -28,7 +28,7 @@ def prepare(c):
                     b=pd.to_numeric(chunk.iloc[:,i],errors="coerce")
                     if not ((a==b)|(a.isna()&b.isna())).all(): raise ValueError(f"Unequal duplicate column {n}")
             d=chunk.iloc[:,[names.index(n) for n in unique]].copy(); d.columns=unique
-                        label = d.pop("Label").astype("string").str.strip()
+            label = d.pop("Label").astype("string").str.strip()
             allowed_labels = {"BENIGN", "DDoS", "PortScan", "Bot"}
             invalid_labels = ~label.isin(allowed_labels)
 
@@ -79,7 +79,7 @@ def prepare(c):
     if n<len(d): _,sample=train_test_split(d,test_size=n,stratify=d.original_label,random_state=c["seed"])
     else: sample=d
     train,test=train_test_split(sample,test_size=c["test_size"],stratify=sample.original_label,random_state=c["seed"])
-        for split, frame in [("train", train), ("test", test)]:
+    for split, frame in [("train", train), ("test", test)]:
         binary_labels = (frame["original_label"] != "BENIGN").astype(int)
         if set(binary_labels) != {0, 1}:
             raise ValueError(f"{split} split must contain both normal and attack records")
