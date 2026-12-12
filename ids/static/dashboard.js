@@ -4,13 +4,32 @@ themeButton.addEventListener("click", () => {
   const dark = document.documentElement.dataset.theme !== "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  themeButton.title = themeButton.getAttribute("aria-label");
 });
 
-function setupRecords(map) {
-  const rows = JSON.parse(document.getElementById("record-data").textContent);
-  const records = new Map(rows.map(row => [row.record_number, row]));
+function setupRecords(map, table, records) {
   const dialog = document.getElementById("detail");
   const buttons = Array.from(map.querySelectorAll(".cell"));
+  let tabStop = buttons[0];
+  const alerts = new Map(Array.from(table?.tBodies[0].rows || [], row => [row.dataset.record, row]));
+  const hint = document.querySelector("#map-hint span");
+  const defaultHint = hint.textContent;
+
+  function highlight(event, active) {
+    const target = event.target.closest("[data-record]");
+    if (!target || (event.relatedTarget instanceof Node && target.contains(event.relatedTarget))) return;
+    const id = target.dataset.record;
+    const record = records.get(Number(id));
+    const isCell = target.classList.contains("cell");
+    const linked = isCell ? alerts.get(id) : buttons[Number(id) - 1];
+    linked?.classList.toggle("linked", active);
+    if (isCell) {
+      const port = record.port === undefined ? "" : " · Port " + record.port;
+      hint.textContent = active
+        ? "#" + id + " · " + (record.prediction ? "Attack" : "Normal") + port
+        : defaultHint;
+    }
+  }
 
   function inspect(event) {
     const target = event.target.closest("[data-record]");
@@ -19,6 +38,7 @@ function setupRecords(map) {
     const row = records.get(Number(target.dataset.record));
     document.getElementById("detail-title").textContent = "Record #" + row.record_number;
     document.getElementById("class-value").textContent = row.prediction ? "Attack (1)" : "Normal (0)";
+    document.getElementById("class-value").classList.toggle("flagged", Boolean(row.prediction));
     if (row.port !== undefined) {
       document.getElementById("port-value").textContent = row.port;
       document.getElementById("duration-value").textContent = row.duration_us.toLocaleString("en-US") + " µs";
@@ -27,24 +47,33 @@ function setupRecords(map) {
     dialog.showModal();
   }
 
-  map.addEventListener("click", inspect);
-  document.getElementById("alerts-table")?.addEventListener("click", inspect);
+  for (const group of [map, table].filter(Boolean)) {
+    group.addEventListener("click", inspect);
+    group.addEventListener("mouseover", event => highlight(event, true));
+    group.addEventListener("mouseout", event => highlight(event, false));
+    group.addEventListener("focusin", event => highlight(event, true));
+    group.addEventListener("focusout", event => highlight(event, false));
+  }
+  map.addEventListener("focusin", event => {
+    if (!event.target.matches(".cell")) return;
+    tabStop.tabIndex = -1;
+    tabStop = event.target;
+    tabStop.tabIndex = 0;
+  });
+  const columns = map.querySelector(".cells")?.childElementCount;
   map.addEventListener("keydown", event => {
-    const columns = buttons[0].parentElement.children.length;
+    if (!event.target.matches(".cell")) return;
     const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns };
     if (!(event.key in offsets)) return;
     event.preventDefault();
     const next = buttons[buttons.indexOf(event.target) + offsets[event.key]];
-    if (next) {
-      event.target.tabIndex = -1;
-      next.tabIndex = 0;
-      next.focus();
-    }
+    next?.focus();
   });
 }
 
-function setupAlerts(table) {
-  const pageSize = Number(table.closest(".alerts").dataset.pageSize);
+function setupAlerts(table, records) {
+  const panel = table.closest(".alerts");
+  const pageSize = Number(panel.dataset.pageSize);
   const rows = Array.from(table.tBodies[0].rows);
   const search = document.getElementById("search");
   const previous = document.getElementById("previous");
@@ -53,7 +82,30 @@ function setupAlerts(table) {
   const empty = document.getElementById("empty");
   let start = 0;
 
+  table.tHead.addEventListener("click", event => {
+    const button = event.target.closest("[data-sort]");
+    if (!button) return;
+    const header = button.closest("th");
+    const key = button.dataset.sort;
+    const ascending = header.getAttribute("aria-sort") === "descending" ||
+      (!header.hasAttribute("aria-sort") && key === "record_number");
+    table.querySelector("[aria-sort]")?.removeAttribute("aria-sort");
+    header.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+    rows.sort((a, b) => {
+      const left = records.get(Number(a.dataset.record));
+      const right = records.get(Number(b.dataset.record));
+      return (ascending ? 1 : -1) * (left[key] - right[key]) || left.record_number - right.record_number;
+    });
+    const fragment = document.createDocumentFragment();
+    for (const row of rows) fragment.append(row);
+    table.tBodies[0].append(fragment);
+    start = 0;
+    render();
+  });
+
   function render() {
+    // Reveal the first result after sorting or paging from the sticky toolbar.
+    if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: "start" });
     const query = search.value.trim().replace(/^#/, "");
     const matches = rows.filter(row => row.dataset.record.includes(query));
     const visible = new Set(matches.slice(start, start + pageSize));
@@ -83,9 +135,12 @@ function setupAlerts(table) {
 
 function setupResults() {
   const recordMap = document.getElementById("record-map");
+  if (!recordMap) return;
+  const rows = JSON.parse(document.getElementById("record-data").textContent);
+  const records = new Map(rows.map(row => [row.record_number, row]));
   const alertsTable = document.getElementById("alerts-table");
-  if (recordMap) setupRecords(recordMap);
-  if (alertsTable) setupAlerts(alertsTable);
+  setupRecords(recordMap, alertsTable, records);
+  if (alertsTable) setupAlerts(alertsTable, records);
 }
 
 function setupAnalysisForm(form) {
@@ -96,22 +151,31 @@ function setupAnalysisForm(form) {
   const demo = document.getElementById("use-demo");
   const filename = document.getElementById("csv-filename");
   const submitLabel = document.getElementById("analyze-label");
+  let appliedFile = null;
+  let appliedModel = model.value;
 
-  function showFilename() {
-    const name = file.files[0]?.name || filename.dataset.demoName;
+  function showSelection() {
+    const selection = file.files[0] || null;
+    const name = selection?.name || filename.dataset.demoName;
     filename.textContent = name;
     filename.title = name;
+    const failed = Boolean(document.querySelector(".error-panel"));
+    demo.hidden = !selection && !failed;
+    document.getElementById("analysis-source").classList.toggle(
+      "pending", !failed && (selection !== appliedFile || model.value !== appliedModel)
+    );
   }
 
-  file.addEventListener("change", showFilename);
-  showFilename();
+  file.addEventListener("change", showSelection);
+  model.addEventListener("change", showSelection);
+  showSelection();
 
   demo.addEventListener("click", event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (submit.disabled) return;
     file.value = "";
-    showFilename();
+    showSelection();
     form.requestSubmit();
   });
 
@@ -138,6 +202,9 @@ function setupAnalysisForm(form) {
       if (!source || !results) throw new Error("Missing dashboard response");
       document.getElementById("analysis-source").replaceWith(source);
       document.getElementById("analysis-results").replaceWith(results);
+      appliedFile = file.files[0] || null;
+      appliedModel = model.value;
+      showSelection();
       setupResults();
       status.textContent = response.ok ? "Analysis complete." : "Analysis failed. See the error below.";
     } catch {
