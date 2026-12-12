@@ -1,39 +1,95 @@
-# Regression test record
-Command: `python -m pytest -q --junitxml=results/pytest.xml`
-34 passed in 11.39s (latest local run); clean-environment reproduction also passed all 34. Each named test below checks an independent assertion; see tests/test_ids.py for expected values.
-|Test / expected behavior|Actual|Status|
-|---|---|---|
-|test_real_model|Assertions satisfied|PASS|
-|test_reject[missing]|Assertions satisfied|PASS|
-|test_reject[extra]|Assertions satisfied|PASS|
-|test_reject[text]|Assertions satisfied|PASS|
-|test_reject[nan]|Assertions satisfied|PASS|
-|test_reject[inf]|Assertions satisfied|PASS|
-|test_reject[empty]|Assertions satisfied|PASS|
-|test_reject[duplicate]|Assertions satisfied|PASS|
-|test_reject[absent]|Assertions satisfied|PASS|
-|test_reorder|Assertions satisfied|PASS|
-|test_known_dashboard|Assertions satisfied|PASS|
-|test_real_dashboard|Assertions satisfied|PASS|
-|test_isolation|Assertions satisfied|PASS|
-|test_metrics|Assertions satisfied|PASS|
-|test_reload_new_process|Assertions satisfied|PASS|
-|test_model_responds_to_inputs|Assertions satisfied|PASS|
-|test_csv_row_width_and_syntax[wide]|Assertions satisfied|PASS|
-|test_csv_row_width_and_syntax[short]|Assertions satisfied|PASS|
-|test_csv_row_width_and_syntax[blank]|Assertions satisfied|PASS|
-|test_csv_row_width_and_syntax[bad_quote]|Assertions satisfied|PASS|
-|test_physical_constraints[Total Fwd Packets--1]|Assertions satisfied|PASS|
-|test_physical_constraints[Total Backward Packets-0.5]|Assertions satisfied|PASS|
-|test_physical_constraints[Subflow Fwd Packets--1]|Assertions satisfied|PASS|
-|test_physical_constraints[SYN Flag Count-0.5]|Assertions satisfied|PASS|
-|test_physical_constraints[Destination Port-70000]|Assertions satisfied|PASS|
-|test_physical_constraints[Destination Port--1]|Assertions satisfied|PASS|
-|test_physical_constraints[Destination Port-53.5]|Assertions satisfied|PASS|
-|test_physical_constraints[Flow Duration--1]|Assertions satisfied|PASS|
-|test_physical_constraints[Fwd Packet Length Mean--0.1]|Assertions satisfied|PASS|
-|test_physical_constraints[Init_Win_bytes_forward--2]|Assertions satisfied|PASS|
-|test_physical_constraints[Init_Win_bytes_backward-0.5]|Assertions satisfied|PASS|
-|test_constraint_boundaries_and_exceptions|Assertions satisfied|PASS|
-|test_fresh_zip_rebuild_without_dist|Assertions satisfied|PASS|
-|test_report_uses_actual_run_and_errors|Assertions satisfied|PASS|
+# Task D regression test record
+
+**12 December 2026 | 38 passed | 0 failed | 0 errors | 0 skipped | 15.48 s**
+
+Windows, Python 3.13.7, pytest 8.3.4, pandas 2.3.2 and scikit-learn 1.7.2.
+See [pytest output](pytest.log) and [JUnit results](pytest.xml). Local paths and machine names have been normalized.
+
+**Open issue.** All 45 warnings concern loading scikit-learn 1.9.1 estimators with 1.7.2. Passing these checks does not guarantee compatibility across versions. Rebuild the models and repeat the suite in the pinned environment before submission. The earlier [clean-environment log](reproduction.log) covers 34 tests.
+
+Run `python -m pytest -q -p no:cacheprovider --junitxml=results/pytest.xml` from the project root with dependencies installed. This run used a temporary directory and disabled third-party pytest plugin autoloading.
+
+## Required coursework checks
+
+| Requirement | Evidence | Observed outcome |
+| --- | --- | --- |
+| Valid input produces one prediction per row | T01, T35 | 150 demo rows produced 150 records. |
+| Invalid input is rejected safely | T02, T12, T37 | Missing columns raised `InputError`. Invalid dashboard inputs returned HTTP 400. |
+| Predictions are binary | T01, T16 | Both 0 and 1 occurred. No other prediction value appeared. |
+| Counts and alerts match a known example | T11 | Predictions [0, 1, 1] gave 3 total, 1 normal and 2 attacks. Only records 2 and 3 appeared as alerts. |
+
+
+## Four added dashboard tests
+
+Source: [test_dashboard.py](../tests/test_dashboard.py)
+
+| ID | Test case | Expected result | Actual result | Status |
+| --- | --- | --- | --- | --- |
+| T35 | `test_dashboard_defaults_to_demo_and_random_forest` | GET / should use demo.csv and the random forest. Expect HTTP 200 and counts matching direct inference. | HTTP 200. All 150 records matched direct inference, with 96 normal and 54 attack predictions. | PASS |
+| T36 | `test_dashboard_runs_both_models_on_chosen_csv` | Submit the first 100 demo rows as a UTF-8 CSV with BOM to each classifier. Expect the filename and 100 records matching each selected model. | Both returned HTTP 200 and displayed local-test.csv. Each set of 100 records matched its own model. The two sets differed. | PASS |
+| T37 | `test_dashboard_reports_invalid_uploaded_csv` | Submit bad.csv with an invalid header to logistic regression. Expect HTTP 400 with an error and filename. | HTTP 400. The page displayed "Input rejected" and "bad.csv". | PASS |
+| T38 | `test_dashboard_rejects_unavailable_model_keys_and_oversized_requests` | Reject an unknown model with HTTP 400 and a multipart request over the test limit of 1,024 bytes with HTTP 413. | Unknown model returned 400. Oversized request returned 413 and displayed "request is too large". | PASS |
+
+T38 lowers the request limit for this test only. The application default is 8 MiB.
+
+## Prediction and input validation
+
+Source: [test_ids.py](../tests/test_ids.py)
+
+| ID | Test case | Expected result | Actual result | Status |
+| --- | --- | --- | --- | --- |
+| T01 | `test_real_model` | Accept 150 demo rows. Counts must sum to 150 and predictions must be binary. | Normal and attack counts summed to 150. All predictions were 0 or 1. | PASS |
+| T02 | `test_reject[missing]` | Reject a missing feature. | The CSV reader raised `InputError`. | PASS |
+| T03 | `test_reject[extra]` | Reject an extra Label column. | The CSV reader raised `InputError`. | PASS |
+| T04 | `test_reject[text]` | Reject a text value in a numeric field. | The CSV reader raised `InputError`. | PASS |
+| T05 | `test_reject[nan]` | Reject a missing numeric value. | The CSV reader raised `InputError`. | PASS |
+| T06 | `test_reject[inf]` | Reject an infinite value. | The CSV reader raised `InputError`. | PASS |
+| T07 | `test_reject[empty]` | Reject an empty file. | The CSV reader raised `InputError`. | PASS |
+| T08 | `test_reject[duplicate]` | Reject a duplicate header. | The CSV reader raised `InputError`. | PASS |
+| T09 | `test_reject[absent]` | Reject a nonexistent file. | The CSV reader raised `InputError`. | PASS |
+| T10 | `test_reorder` | Reversing feature columns must preserve predictions. | The full result matched the original column order. | PASS |
+| T11 | `test_known_dashboard` | For [0, 1, 1], show 3 total, 1 normal, 2 attacks and alerts for records 2 and 3 only. | HTTP 200. Counts were 3, 1 and 2. Alert links included 2 and 3 and excluded 1. | PASS |
+| T12 | `test_real_dashboard` | Serve the valid demo and reject the missing-column fixture. | The demo returned HTTP 200 and the invalid fixture returned HTTP 400. | PASS |
+
+## Model and evaluation checks
+
+Source: [test_ids.py](../tests/test_ids.py)
+
+| ID | Test case | Expected result | Actual result | Status |
+| --- | --- | --- | --- | --- |
+| T13 | `test_isolation` | Keep identical feature rows out of opposite splits and exclude label and provenance fields. | No shared feature hashes. Training features excluded label, original_label, source and source_row. | PASS |
+| T14 | `test_metrics` | Recompute four metrics for both models and the forest confusion matrix. Expect agreement with metrics.json. | All eight metrics agreed within tolerance. The matrix matched exactly, [[1281, 2], [3, 714]]. | PASS |
+| T15 | `test_reload_new_process` | Reload the model in a new process and reproduce demo output. | The decoded result matched the original process exactly. | PASS |
+| T16 | `test_model_responds_to_inputs` | Expect both forest classes on the demo and two predictions per model for two rows. | The forest produced two classes. Baseline and forest each returned two predictions for two rows. | PASS |
+
+## CSV syntax and field constraints
+
+Source: [test_ids.py](../tests/test_ids.py)
+
+| ID | Test case | Expected result | Actual result | Status |
+| --- | --- | --- | --- | --- |
+| T17 | `test_csv_row_width_and_syntax[wide]` | Reject an extra field. | The CSV reader raised `InputError`. | PASS |
+| T18 | `test_csv_row_width_and_syntax[short]` | Reject a missing field in a row. | The CSV reader raised `InputError`. | PASS |
+| T19 | `test_csv_row_width_and_syntax[blank]` | Reject a blank row. | The CSV reader raised `InputError`. | PASS |
+| T20 | `test_csv_row_width_and_syntax[bad_quote]` | Reject an unterminated quoted field. | The CSV reader raised `InputError`. | PASS |
+| T21 | `test_physical_constraints[Total Fwd Packets--1]` | Reject Total Fwd Packets = -1. | Raised `InputError` with a constraints message. | PASS |
+| T22 | `test_physical_constraints[Total Backward Packets-0.5]` | Reject Total Backward Packets = 0.5. | Raised `InputError` with a constraints message. | PASS |
+| T23 | `test_physical_constraints[Subflow Fwd Packets--1]` | Reject Subflow Fwd Packets = -1. | Raised `InputError` with a constraints message. | PASS |
+| T24 | `test_physical_constraints[SYN Flag Count-0.5]` | Reject SYN Flag Count = 0.5. | Raised `InputError` with a constraints message. | PASS |
+| T25 | `test_physical_constraints[Destination Port-70000]` | Reject Destination Port = 70000. | Raised `InputError` with a constraints message. | PASS |
+| T26 | `test_physical_constraints[Destination Port--1]` | Reject Destination Port = -1. | Raised `InputError` with a constraints message. | PASS |
+| T27 | `test_physical_constraints[Destination Port-53.5]` | Reject Destination Port = 53.5. | Raised `InputError` with a constraints message. | PASS |
+| T28 | `test_physical_constraints[Flow Duration--1]` | Reject Flow Duration = -1. | Raised `InputError` with a constraints message. | PASS |
+| T29 | `test_physical_constraints[Fwd Packet Length Mean--0.1]` | Reject Fwd Packet Length Mean = -0.1. | Raised `InputError` with a constraints message. | PASS |
+| T30 | `test_physical_constraints[Init_Win_bytes_forward--2]` | Reject Init_Win_bytes_forward = -2. | Raised `InputError` with a constraints message. | PASS |
+| T31 | `test_physical_constraints[Init_Win_bytes_backward-0.5]` | Reject Init_Win_bytes_backward = 0.5. | Raised `InputError` with a constraints message. | PASS |
+| T32 | `test_constraint_boundaries_and_exceptions` | Accept ports 0 and 65535, packet counts 0 and 1, window sentinel -1, Flow IAT Min -1 and mean length 0.5. | No constraint violations. Both rows loaded. | PASS |
+
+## Packaging and report integrity
+
+Source: [test_ids.py](../tests/test_ids.py)
+
+| ID | Test case | Expected result | Actual result | Status |
+| --- | --- | --- | --- | --- |
+| T33 | `test_fresh_zip_rebuild_without_dist` | Package and rebuild after extraction without an existing dist directory. Check CRC, schema and exclusions. | Both builds succeeded. CRC passed, ids/schema.py was present and no .venv or pcap_ISCX.csv entries were found. | PASS |
+| T34 | `test_report_uses_actual_run_and_errors` | Retrain with seed 43, preserve preparation history, match up to eight errors and reject changed test data. | The report used training seed 43 separately from preparation. Checked errors matched predictions and manifest. Changing test.csv stopped generation with "Stale experiment artifact". | PASS |
