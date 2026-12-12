@@ -28,7 +28,20 @@ def prepare(c):
                     b=pd.to_numeric(chunk.iloc[:,i],errors="coerce")
                     if not ((a==b)|(a.isna()&b.isna())).all(): raise ValueError(f"Unequal duplicate column {n}")
             d=chunk.iloc[:,[names.index(n) for n in unique]].copy(); d.columns=unique
-            label=d.pop("Label").str.strip()
+                        label = d.pop("Label").astype("string").str.strip()
+            allowed_labels = {"BENIGN", "DDoS", "PortScan", "Bot"}
+            invalid_labels = ~label.isin(allowed_labels)
+
+            if invalid_labels.any():
+                first_bad_row = label[invalid_labels].index[0]
+                bad_label = label.loc[first_bad_row]
+                label_text = (
+                    "<empty>" if pd.isna(bad_label) or bad_label == ""
+                    else repr(bad_label)
+                )
+                raise ValueError(
+                    f"{name}: invalid Label {label_text} at CSV row {first_bad_row + 2}"
+                )
             for k,v in counts(label).items(): entry["original_labels"][k]=entry["original_labels"].get(k,0)+v
             # These inputs have aggregate statistics and destination port; exclude explicit identities if present.
             d=d.drop(columns=[n for n in ["Flow ID","Source IP","Destination IP","Source Port","Timestamp"] if n in d])
@@ -66,14 +79,21 @@ def prepare(c):
     if n<len(d): _,sample=train_test_split(d,test_size=n,stratify=d.original_label,random_state=c["seed"])
     else: sample=d
     train,test=train_test_split(sample,test_size=c["test_size"],stratify=sample.original_label,random_state=c["seed"])
+        for split, frame in [("train", train), ("test", test)]:
+        binary_labels = (frame["original_label"] != "BENIGN").astype(int)
+        if set(binary_labels) != {0, 1}:
+            raise ValueError(f"{split} split must contain both normal and attack records")
+
+    train_hashes = set(pd.util.hash_pandas_object(train[features], index=False))
+    test_hashes = set(pd.util.hash_pandas_object(test[features], index=False))
+    if train_hashes & test_hashes:
+        raise ValueError("Train and test splits contain matching feature rows")
     manifest=[]
     for split,frame in [("train",train),("test",test)]:
         frame=frame.copy(); frame["label"]=(frame.original_label!="BENIGN").astype(int)
-        assert set(frame.label)=={0,1}
         frame[features+["label"]].to_csv(ROOT/f"data/processed/{split}.csv",index=False,lineterminator="\n")
         for _,r in frame.iterrows(): manifest.append(dict(split=split,source=r.source,source_row=int(r.source_row),original_label=r.original_label))
         audit[split]={"rows":len(frame),"original_labels":counts(frame.original_label),"binary":counts(frame.label)}
-    assert not set(pd.util.hash_pandas_object(train[features],index=False)) & set(pd.util.hash_pandas_object(test[features],index=False))
     pd.DataFrame(manifest).to_csv(ROOT/"data/processed/manifest.csv",index=False)
     test[features].head(150).to_csv(ROOT/"data/demo/demo.csv",index=False)
     test[features].head(3).drop(columns=features[0]).to_csv(ROOT/"tests/fixtures/missing.csv",index=False)
