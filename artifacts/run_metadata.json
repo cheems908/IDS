@@ -10,14 +10,15 @@
     ],
     "demo": "data/demo/demo.csv"
   },
-  "python": "3.11.15",
+  "python": "3.11.9",
   "versions": {
     "pandas": "3.1.2",
     "numpy": "2.4.6",
     "scikit-learn": "1.9.1",
     "flask": "3.1.3",
     "joblib": "1.6.0",
-    "pytest": "9.2.0"
+    "pytest": "9.2.0",
+    "scipy": "1.17.1"
   },
   "inputs": [
     {
@@ -259,6 +260,22 @@
     "verbose": 0,
     "warm_start": false
   },
+  "logistic_parameters": {
+    "C": 1.0,
+    "class_weight": null,
+    "dual": false,
+    "fit_intercept": true,
+    "intercept_scaling": 1,
+    "l1_ratio": 0.0,
+    "max_iter": 1000,
+    "n_jobs": null,
+    "penalty": "deprecated",
+    "random_state": null,
+    "solver": "lbfgs",
+    "tol": 0.0001,
+    "verbose": 0,
+    "warm_start": false
+  },
   "split": {
     "train": {
       "rows": 8000,
@@ -288,8 +305,9 @@
     }
   },
   "hashes": {
-    "artifacts/model.joblib": "efd04bc2c73179a5d78f04bbf781e63962d2a9199f520d7e5823cac7fcdb55c1",
     "artifacts/baseline.joblib": "af1773d8986676518df47a16886496c76bd49cf0f19b271d48d42e793cfaf03d",
+    "artifacts/model.joblib": "0f28de695a4a1e0f7616c598d87899aaf181a9cd9287d03bb62fee6e504428c5",
+    "artifacts/logistic_regression.joblib": "484779092f4cd8a47291708414c4260e21a00539c6f78edabe20a6967f68c428",
     "artifacts/feature_schema.json": "6d8736befbd714f1f7900a3c59b7f5aacbbd33e88d357d0bf4a8d023daec779e",
     "data/processed/train.csv": "cb838742e0fa569effb9d6cb8aac9b836beda96cb46aae6ca6ed74f37398f90a",
     "data/processed/test.csv": "75cd30d63718fdd37643f840c76c33b36b109ea49224cf28f8224277af344bf1"

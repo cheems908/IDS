@@ -1,2 +1,6 @@
 *.pdf binary
 *.joblib binary
+# Keep hashed inputs byte-identical across Windows and Unix checkouts.
+data/processed/train.csv text eol=lf
+data/processed/test.csv text eol=lf
+artifacts/feature_schema.json text eol=lf

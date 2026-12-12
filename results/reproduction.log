@@ -1,22 +1,23 @@
-$ /mnt/WSLdata/SecureCyber/coursework/.venv/bin/python scripts/package.py
-SCC252_IDS_submission.zip: 49 files, 1339545 bytes; CRC and paths PASS
+$ python scripts/package.py
+SCC252_IDS_submission.zip: 55 files, 1361452 bytes; CRC and paths PASS
 
 EXIT 0
 
-$ /home/cheems/.local/bin/uv --cache-dir /tmp/ids-uv venv .venv --python 3.11
-Using CPython 3.11.15
+$ uv venv .venv --python 3.11
+Using CPython 3.11.9 interpreter at: <home>\AppData\Local\Programs\Python\Python311\python.exe
 Creating virtual environment at: .venv
-Activate with: source .venv/bin/activate
+Activate with: .venv\Scripts\activate
 
 EXIT 0
 
-$ /home/cheems/.local/bin/uv --cache-dir /tmp/ids-uv pip install --offline --python /tmp/ids-verified-h8pbc5qp/.venv/bin/python -r requirements.txt
-Resolved 26 packages in 4ms
-Installed 26 packages in 12ms
+$ uv pip install --offline --python <extracted>\.venv\Scripts\python.exe -r requirements.txt
+Resolved 27 packages in 25ms
+Installed 27 packages in 1.33s
  + blinker==1.9.0
  + charset-normalizer==3.5.3
  + click==8.5.1
  + cloudpickle==3.1.3
+ + colorama==0.4.6
  + flask==3.1.3
  + iniconfig==2.3.1
  + itsdangerous==2.2.0
@@ -42,12 +43,21 @@ Installed 26 packages in 12ms
 
 EXIT 0
 
-$ /tmp/ids-verified-h8pbc5qp/.venv/bin/python -m ids.train
-Saved fitted baseline, pipeline and linked metadata
+$ <extracted>\.venv\Scripts\python.exe -m ids.train
+Saved artifacts/baseline.joblib (8000 training rows)
+Saved artifacts/model.joblib (8000 training rows)
+Saved artifacts/logistic_regression.joblib (8000 training rows)
 
 EXIT 0
 
-$ /tmp/ids-verified-h8pbc5qp/.venv/bin/python -m ids.evaluate
+$ <extracted>\.venv\Scripts\python.exe -m ids.compare_models
+              model       f1   recall  false_positives  true_negatives  false_negatives  true_positives
+      Random Forest 0.995633 0.993377                6            5125               19            2850
+Logistic Regression 0.963823 0.984315              167            4964               45            2824
+
+EXIT 0
+
+$ <extracted>\.venv\Scripts\python.exe -m ids.evaluate
    model  accuracy  precision   recall       f1  precision_undefined
 baseline    0.6415   0.000000 0.000000 0.000000                 True
    model    0.9975   0.997207 0.995816 0.996511                False
@@ -56,7 +66,7 @@ baseline    0.6415   0.000000 0.000000 0.000000                 True
 
 EXIT 0
 
-$ /tmp/ids-verified-h8pbc5qp/.venv/bin/python -m ids.predict --input data/demo/demo.csv
+$ <extracted>\.venv\Scripts\python.exe -m ids.predict --input data/demo/demo.csv
 {
   "records": [
     {
@@ -667,27 +677,27 @@ $ /tmp/ids-verified-h8pbc5qp/.venv/bin/python -m ids.predict --input data/demo/d
 
 EXIT 0
 
-$ /tmp/ids-verified-h8pbc5qp/.venv/bin/python -m pytest -q
-..................................                                       [100%]
-34 passed in 10.00s
+$ <extracted>\.venv\Scripts\python.exe -m pytest -q -W error
+......................................                                   [100%]
+38 passed in 18.99s
 
 EXIT 0
 
-$ /tmp/ids-verified-h8pbc5qp/.venv/bin/python scripts/http_smoke.py
-127.0.0.1 - - [08/Dec/2026 21:12:07] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [08/Dec/2026 21:12:07] "[31m[1mGET / HTTP/1.1[0m" 400 -
+$ <extracted>\.venv\Scripts\python.exe scripts/http_smoke.py
+127.0.0.1 - - [12/Dec/2026 11:34:09] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 11:34:09] "GET / HTTP/1.1" 400 -
 data/demo/demo.csv 200 PASS
 tests/fixtures/missing.csv 400 PASS
 
 EXIT 0
 
-$ /tmp/ids-verified-h8pbc5qp/.venv/bin/python scripts/build_docs.py
+$ <extracted>\.venv\Scripts\python.exe scripts/build_docs.py
 Generated 4-page report from verified run artifacts
 
 EXIT 0
 
-$ /tmp/ids-verified-h8pbc5qp/.venv/bin/python scripts/package.py
-SCC252_IDS_submission.zip: 49 files, 1339543 bytes; CRC and paths PASS
+$ <extracted>\.venv\Scripts\python.exe scripts/package.py
+SCC252_IDS_submission.zip: 55 files, 1361453 bytes; CRC and paths PASS
 
 EXIT 0
 

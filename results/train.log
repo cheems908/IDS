@@ -1,1 +1,3 @@
-Saved fitted baseline, pipeline and linked metadata
+Saved artifacts/baseline.joblib (8000 training rows)
+Saved artifacts/model.joblib (8000 training rows)
+Saved artifacts/logistic_regression.joblib (8000 training rows)
