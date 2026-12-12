@@ -13,7 +13,6 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.ticker import PercentFormatter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -188,7 +187,7 @@ def main():
     plt.rcParams.update({
         "font.family": "serif", "font.serif": ["Times New Roman", "STIXGeneral"],
         "font.size": 9, "axes.labelsize": 10, "legend.fontsize": 8.5,
-        "axes.linewidth": .65, "hatch.linewidth": .45, "pdf.fonttype": 42,
+        "axes.linewidth": .65, "hatch.linewidth": .45,
         "xtick.major.width": .6, "ytick.major.width": .6, "ytick.major.size": 3,
         "savefig.dpi": 600, "savefig.facecolor": "white",
     })
@@ -198,21 +197,16 @@ def main():
         ("error_comparison", errors, (pooled,)),
         ("attack_detection_rates", detection, (attacks,)),
     ]
-    meta = {"CreationDate": None, "Title": "Intrusion detection results"}
     summary = plt.figure(figsize=(8, 6))
-    with PdfPages(OUT / "experiment_results.pdf", metadata=meta) as pdf:
-        for i, (stem, draw, args) in enumerate(panels):
-            fig = plt.figure(figsize=(4, 3))
-            draw(fig, (0, 0, 1, 1), *args)
-            fig.savefig(OUT / f"{stem}.png")
-            fig.savefig(OUT / f"{stem}.pdf", metadata=meta)
-            pdf.savefig(fig)
-            plt.close(fig)
-            x, y = (i % 2) / 2, (1 - i // 2) / 2
-            draw(summary, (x, y, .5, .5), *args)
-            summary.text(x + .014, y + .473, f"({chr(97+i)})", fontsize=11,
-                         fontweight="bold", va="center")
-    summary.savefig(OUT / "combined.pdf", metadata=meta)
+    for i, (stem, draw, args) in enumerate(panels):
+        fig = plt.figure(figsize=(4, 3))
+        draw(fig, (0, 0, 1, 1), *args)
+        fig.savefig(OUT / f"{stem}.png")
+        plt.close(fig)
+        x, y = (i % 2) / 2, (1 - i // 2) / 2
+        draw(summary, (x, y, .5, .5), *args)
+        summary.text(x + .014, y + .473, f"({chr(97+i)})", fontsize=11,
+                     fontweight="bold", va="center")
     summary.savefig(OUT / "combined.png")
     plt.close(summary)
     print(f"Saved four plots and combined panels in {OUT.relative_to(ROOT)}")
