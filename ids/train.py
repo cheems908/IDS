@@ -30,22 +30,55 @@ def training_data():
     return data[schema["features"]], labels
 
 
-def train_logistic_regression():
-    features, labels = training_data()
-    model = logistic_regression_pipeline().fit(features, labels)
-    path = ROOT / "artifacts/logistic_regression.joblib"
+def fit_and_save(name, model, x, y):
+    path = ROOT / f"artifacts/{name}.joblib"
+    model.fit(x, y)
     joblib.dump(model, path)
-    print(f"Saved {path.relative_to(ROOT)}")
+    sample = x.head(10)
+    np.testing.assert_array_equal(model.predict(sample), joblib.load(path).predict(sample))
+    print(f"Saved {path.relative_to(ROOT).as_posix()} ({len(y)} training rows)")
+
+
+def versions():
+    return {p: importlib.metadata.version(p) for p in
+            ("pandas", "numpy", "scikit-learn", "flask", "joblib", "pytest", "scipy")}
+
+
+def train_logistic_regression():
+    metadata = json.loads((ROOT / "artifacts/run_metadata.json").read_text())
+    hashes = metadata["hashes"]
+    if (metadata["python"] != platform.python_version() or metadata["versions"] != versions()
+            or any(sha(ROOT / p) != digest for p, digest in hashes.items()
+                   if p != "artifacts/logistic_regression.joblib")):
+        raise SystemExit("Environment or inputs changed. Run python -m ids.train to rebuild all models.")
+    fit_and_save("logistic_regression", logistic_regression_pipeline(), *training_data())
+    path = "artifacts/logistic_regression.joblib"
+    hashes[path] = sha(ROOT / path)
+    save("artifacts/run_metadata.json", metadata)
 
 
 def train(c):
     x, y = training_data()
-    for name,model in [("baseline",DummyClassifier(strategy="most_frequent")),("model",random_forest_pipeline(c["seed"]))]:
-        model.fit(x,y); path=ROOT/f"artifacts/{name}.joblib"; joblib.dump(model,path)
-        assert np.array_equal(model.predict(x.head(10)),joblib.load(path).predict(x.head(10)))
-    audit=json.loads((ROOT/"results/data_audit.json").read_text())
-    save("artifacts/run_metadata.json",dict(config=c,python=platform.python_version(),versions={p:importlib.metadata.version(p) for p in ["pandas","numpy","scikit-learn","flask","joblib","pytest"]},inputs=audit["files"],model_parameters=joblib.load(ROOT/"artifacts/model.joblib").steps[-1][1].get_params(),split={s:audit[s] for s in ["train","test"]},hashes={p:sha(ROOT/p) for p in ["artifacts/model.joblib","artifacts/baseline.joblib","artifacts/feature_schema.json","data/processed/train.csv","data/processed/test.csv"]}))
-    print("Saved fitted baseline, pipeline and linked metadata")
+    models = {
+        "baseline": DummyClassifier(strategy="most_frequent"),
+        "model": random_forest_pipeline(c["seed"]),
+        "logistic_regression": logistic_regression_pipeline(),
+    }
+    for name, model in models.items():
+        fit_and_save(name, model, x, y)
+    audit = json.loads((ROOT / "results/data_audit.json").read_text())
+    files = [f"artifacts/{name}.joblib" for name in models]
+    files.extend(["artifacts/feature_schema.json", "data/processed/train.csv", "data/processed/test.csv"])
+    save("artifacts/run_metadata.json", {
+        "config": c, "python": platform.python_version(), "versions": versions(),
+        "inputs": audit["files"],
+        "model_parameters": models["model"].steps[-1][1].get_params(),
+        "logistic_parameters": models["logistic_regression"].steps[-1][1].get_params(),
+        "split": {s: audit[s] for s in ["train", "test"]},
+        "hashes": {p: sha(ROOT / p) for p in files},
+    })
+
+
 if __name__ == "__main__":
     parser = cli(__doc__)
     parser.add_argument("--logistic-only", action="store_true", help="fit the dashboard's logistic regression model")

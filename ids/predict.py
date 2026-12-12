@@ -1,10 +1,11 @@
 """Validate local CSV and predict using the persisted pipeline."""
 import json
+from pathlib import Path
 import joblib
 from .schema import ROOT, cli, load_config, read_input
 
 def predict_file(csv_path, model_path, schema_path, *, with_flow_details=False):
-    schema=json.loads(open(schema_path).read()); x=read_input(csv_path,schema)
+    schema=json.loads(Path(schema_path).read_text()); x=read_input(csv_path,schema)
     model=joblib.load(model_path)
     if list(model.feature_names_in_)!=schema["features"]: raise ValueError("Model/schema mismatch")
     predictions=model.predict(x)

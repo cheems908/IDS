@@ -1,13 +1,13 @@
 # Task D regression test record
 
-**12 December 2026 | 38 passed | 0 failed | 0 errors | 0 skipped | 15.48 s**
+**12 December 2026 | 38 passed | 0 failed | 0 errors | 0 skipped | 0 warnings | 19.09 s**
 
-Windows, Python 3.13.7, pytest 8.3.4, pandas 2.3.2 and scikit-learn 1.7.2.
-See [pytest output](pytest.log) and [JUnit results](pytest.xml). Local paths and machine names have been normalized.
+Windows, Python 3.11.9, pytest 9.2.0, pandas 3.1.2, NumPy 2.4.6 and scikit-learn 1.9.1.
+See [pytest output](pytest.log), [JUnit results](pytest.xml) and [HTTP checks](http_smoke.log). The JUnit hostname has been normalized.
 
-**Open issue.** All 45 warnings concern loading scikit-learn 1.9.1 estimators with 1.7.2. Passing these checks does not guarantee compatibility across versions. Rebuild the models and repeat the suite in the pinned environment before submission. The earlier [clean-environment log](reproduction.log) covers 34 tests.
+**Version mismatch resolved.** The previous run reported 45 warnings when scikit-learn 1.7.2 loaded models saved with 1.9.1. We rebuilt the baseline, random forest and logistic regression in the same pinned environment, repeated five-fold cross-validation and evaluated the fixed test split. All checks passed with warnings treated as errors.
 
-Run `python -m pytest -q -p no:cacheprovider --junitxml=results/pytest.xml` from the project root with dependencies installed. This run used a temporary directory and disabled third-party pytest plugin autoloading.
+Run `python -m pytest -q -W error -p no:cacheprovider --junitxml=results/pytest.xml --tb=short` in the project virtual environment. This run also set `PYTHONWARNINGS=error` for child processes.
 
 ## Required coursework checks
 

@@ -17,7 +17,7 @@ def cli(description):
 def save(path, obj):
     p = ROOT / path
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(obj, indent=2, allow_nan=False))
+    p.write_text(json.dumps(obj, indent=2, allow_nan=False), newline="\n")
 # Raw totals and flag counts are integers; means/rates/ratios are not.
 COUNT_FIELDS = frozenset([
     "Total Fwd Packets", "Total Backward Packets", "Subflow Fwd Packets",

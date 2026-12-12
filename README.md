@@ -1,22 +1,39 @@
 # Offline intrusion detection coursework
 
-Python 3.11 was tested. The app runs locally on saved, authorized CIC-IDS2017 flow CSVs. Start from the extracted project root.
+Use Python 3.11 and the pinned dependencies for training, evaluation, tests and the local dashboard. The Windows verification used Python 3.11.9 and scikit-learn 1.9.1. Start in the extracted project root with saved, authorized CIC-IDS2017 flow CSVs.
+
+### Windows PowerShell
+
+```powershell
+uv venv .venv --python 3.11
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+.\.venv\Scripts\python.exe -m ids.train
+.\.venv\Scripts\python.exe -m ids.compare_models
+.\.venv\Scripts\python.exe -m ids.evaluate
+.\.venv\Scripts\python.exe -m ids.predict --input data/demo/demo.csv
+.\.venv\Scripts\python.exe -m pytest -q -W error
+.\.venv\Scripts\python.exe scripts/http_smoke.py
+.\.venv\Scripts\python.exe -m ids.app
+```
+
+### Linux and macOS
 
 ```bash
 uv venv .venv --python 3.11
 source .venv/bin/activate
 uv pip install -r requirements.txt
 python -m ids.train --config config.json
+python -m ids.compare_models --config config.json
 python -m ids.evaluate --config config.json
 python -m ids.predict --config config.json --input data/demo/demo.csv
-python -m pytest -q
+python -m pytest -q -W error
 python scripts/http_smoke.py
 python -m ids.app --config config.json
 ```
 
 Open http://127.0.0.1:5000. The dashboard starts with the approved demo CSV and the saved random forest. To analyze another file, choose a UTF-8 CSV with the same feature columns as `data/demo/demo.csv` and no label column, select a model, and click **Analyze**. Use **Use demo CSV** to return to the configured demo. Requests are limited to 8 MB and the service binds to loopback.
 
-The dashboard also includes a saved logistic regression model. To rebuild it from the training split in your Python environment, run `python -m ids.train --logistic-only`.
+The default training command rebuilds the majority baseline, random forest and logistic regression on the same training split. It records package versions and file hashes in `artifacts/run_metadata.json`. After setup, you can start the dashboard directly with the last command for your platform. For later commands on Windows, use `.\.venv\Scripts\python.exe` in place of `python`. If only the logistic regression artifact needs restoring and the recorded environment and other files still match, use `python -m ids.train --logistic-only`.
 
 Stop the dashboard with Ctrl-C. The following command starts it with the fixed invalid-file example.
 
@@ -33,8 +50,9 @@ To repeat full data preparation, obtain the three Friday CSVs named in config.js
 ```bash
 python -m ids.prepare_data --config config.json
 python -m ids.train --config config.json
+python -m ids.compare_models --config config.json
 python -m ids.evaluate --config config.json
-python -m pytest -q
+python -m pytest -q -W error
 python scripts/build_docs.py
 python scripts/package.py
 ```
@@ -57,7 +75,7 @@ Regression tests now include malformed row widths and quoting, physical constrai
 
 After regenerating models/evaluation, rebuild the report with `python scripts/build_docs.py`. It preserves four pages and generates proper Markdown tables. Named human contributions still require confirmation; the report does not invent them.
 
-To rebuild and verify the packaged project in a temporary directory and a new environment, run `python scripts/reproduce.py` (requires uv). Add `--offline` if all pinned wheels are already cached, and optionally `--cache-dir /path/to/cache`. It trains, evaluates, predicts, runs all tests, checks real local HTTP, rebuilds the report and repackages with no preexisting dist. This requires permission to bind localhost ports. Its actual outcomes are saved to results/reproduction.log. Final ZIPs are local artifacts; the script does not push or upload.
+To rebuild and verify the packaged project in a temporary directory and a new environment, run `python scripts/reproduce.py` (requires uv). Add `--offline` if all pinned wheels are already cached, and optionally `--cache-dir /path/to/cache`. It trains all three models, repeats five-fold cross-validation, evaluates, predicts, runs all tests, checks real local HTTP, rebuilds the report and repackages with no preexisting dist. This requires permission to bind localhost ports. Its actual outcomes are saved to results/reproduction.log. Final ZIPs are local artifacts; the script does not push or upload.
 
 ## Optional comparison on the training set
 

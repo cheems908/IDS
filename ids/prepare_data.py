@@ -70,7 +70,7 @@ def prepare(c):
     for split,frame in [("train",train),("test",test)]:
         frame=frame.copy(); frame["label"]=(frame.original_label!="BENIGN").astype(int)
         assert set(frame.label)=={0,1}
-        frame[features+["label"]].to_csv(ROOT/f"data/processed/{split}.csv",index=False)
+        frame[features+["label"]].to_csv(ROOT/f"data/processed/{split}.csv",index=False,lineterminator="\n")
         for _,r in frame.iterrows(): manifest.append(dict(split=split,source=r.source,source_row=int(r.source_row),original_label=r.original_label))
         audit[split]={"rows":len(frame),"original_labels":counts(frame.original_label),"binary":counts(frame.label)}
     assert not set(pd.util.hash_pandas_object(train[features],index=False)) & set(pd.util.hash_pandas_object(test[features],index=False))
