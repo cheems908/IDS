@@ -15,7 +15,6 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8m-8 4h5"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 19V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v3M3 19a1 1 0 0 0 1 1h15a2 2 0 0 0 1.9-1.4l1.3-5.3A1 1 0 0 0 21.2 12H6a2 2 0 0 0-1.9 1.5Z"/></symbol>
     <symbol id="i-model" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9Z"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
@@ -23,21 +22,27 @@
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3ZM12 9v4m0 3.5v.1"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a8.5 8.5 0 1 1 1 9"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.7a1 1 0 0 1 1.5-.9l12 7.3a1.05 1.05 0 0 1 0 1.8l-12 7.3a1 1 0 0 1-1.5-.9Z"/></symbol>
+    <symbol id="i-cursor" viewBox="0 0 24 24"><path d="m4 3 16 7-7 3-3 7zM13 13l7 7"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 19V5m-4 4 4-4 4 4m4-4v14m-4-4 4 4 4-4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 20V4M6 10l6-6 6 6"/></symbol>
   </svg>
 
   <header class="topbar">
     <div class="wrap topbar-inner">
       <div class="brand">
-        <svg viewBox="0 0 36 40" width="32" height="36" aria-hidden="true">
-          <path fill="#5655df" d="M18 1 34 7v11c0 10-7 17-16 21C9 35 2 28 2 18V7Z"/>
-          <path fill="#393bad" d="M18 39V1l16 6v11c0 10-7 17-16 21Z"/>
-          <path fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" d="M8 20h5l3-7 4 13 3-6h5"/>
+        <svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true" fill="currentColor">
+          <path d="M9 3h23l-4 6H5Z"/>
+          <path d="M5 13h20l-4 6H1Z"/>
+          <path d="M5 23h9l-4 6H1Z"/>
         </svg>
         FlowLens
       </div>
       <span class="product">Offline IDS</span>
-      <span class="local">Local only</span>
-      <button type="button" id="theme" class="icon-button" aria-label="Switch to dark mode">
+      <span class="local">{{ icon('lock') }} Local only</span>
+      <button type="button" id="theme" class="icon-button" aria-label="Switch to dark mode" title="Switch to dark mode">
         {{ icon('moon') }}{{ icon('sun') }}
       </button>
     </div>
@@ -46,31 +51,22 @@
   <main class="wrap">
     <div class="page-heading">
       <h1>Traffic overview</h1>
-      <div id="analysis-source" class="source" aria-label="Current analysis">
-        {% if filename %}<span>{{ icon('file') }}<bdi title="{{ filename }}">{{ filename }}</bdi></span>{% endif %}
-        {% if model_label %}<span>{{ icon('model') }}{{ model_label }}</span>{% endif %}
-      </div>
-    </div>
-    <form id="analysis-form" class="panel analysis-controls" method="post" action="{{ url_for('index') }}"
-          enctype="multipart/form-data" aria-label="Analysis settings">
-      <div class="control-field file-field">
-        <div class="field-heading">
-          <label id="csv-label" for="analysis-csv">CSV file</label>
-          <a id="use-demo" href="{{ url_for('index') }}">Use demo CSV</a>
-        </div>
+      <form id="analysis-form" method="post" action="{{ url_for('index') }}"
+            enctype="multipart/form-data" aria-label="Analysis settings">
+        <a id="use-demo" href="{{ url_for('index') }}" {% if not error %}hidden{% endif %}>{{ icon('reset') }} Use demo CSV</a>
         <div class="file-control">
+          <label class="sr-only" id="csv-label" for="analysis-csv">CSV file</label>
           <input id="analysis-csv" name="csv" type="file" accept=".csv,text/csv"
                  aria-labelledby="csv-label" aria-describedby="csv-hint">
           <label class="file-picker" for="analysis-csv">
-            <span class="file-action">{{ icon('folder') }} Choose file</span>
+            {{ icon('file') }}
             <bdi id="csv-filename" data-demo-name="{{ demo_filename }}">{{ demo_filename }}</bdi>
+            <span class="file-action">Choose file</span>
           </label>
+          <small class="sr-only" id="csv-hint">Use a CSV with the same feature columns as the demo.</small>
         </div>
-        <small id="csv-hint">Use the same feature columns as the demo.</small>
-      </div>
-      <div class="control-field">
-        <label for="analysis-model">Classifier</label>
         <div class="select-control">
+          <label class="sr-only" for="analysis-model">Classifier</label>
           {{ icon('model') }}
           <select id="analysis-model" name="model">
             {% for key, label in models.items() %}
@@ -79,18 +75,32 @@
           </select>
           {{ icon('down') }}
         </div>
-      </div>
-      <button type="submit" id="analyze" class="analyze-button">
-        <span id="analyze-label">Analyze</span>{{ icon('right') }}
-      </button>
-      <p id="analysis-status" class="analysis-status" role="status" aria-live="polite"></p>
-    </form>
+        <button type="submit" id="analyze">
+          {{ icon('play') }}<span id="analyze-label">Analyze</span>
+        </button>
+      </form>
+    </div>
+    <div id="analysis-source" class="source" aria-label="Current analysis">
+      {% if filename %}<span>Showing results for <bdi title="{{ filename }}">{{ filename }}</bdi></span>{% endif %}
+      {% if model_label %}<span>{{ model_label }}</span>{% endif %}
+    </div>
+    <p id="analysis-status" role="status" aria-live="polite"></p>
     <div id="analysis-results">
     {% if error %}
       <section class="panel error-panel" role="alert">
         {{ icon('warning') }}
-        <h2>Analysis unavailable</h2>
-        <p>{{ error }}</p>
+        <div>
+          <h2>Analysis unavailable</h2>
+          {% if error.startswith('Input rejected. Column mismatch') %}
+            <p>Input rejected. Match the column names in the demo CSV and leave out the label column.</p>
+            <details {% if error | length < 180 %}open{% endif %}>
+              <summary>Column details</summary>
+              <p>{{ error }}</p>
+            </details>
+          {% else %}
+            <p>{{ error }}</p>
+          {% endif %}
+        </div>
       </section>
     {% else %}
       {% set alerts = result.records | selectattr('prediction', 'equalto', 1) | list %}
@@ -98,41 +108,33 @@
       {% set normal_pct = 100 * result.normal / result.total if result.total else 0 %}
       {% set page_size = 20 %}
       {% set has_details = result.records and result.records[0].port is defined %}
-      <div class="overview">
-        <section class="panel summary" aria-labelledby="summary-title">
-          <h2 id="summary-title">Prediction summary</h2>
-          <div class="summary-body">
-            <div id="total" class="donut" role="img" aria-label="Total: {{ result.total }}, Normal: {{ result.normal }}, Attack: {{ result.attack }}">
-              <svg viewBox="0 0 160 160" aria-hidden="true">
-                <circle cx="80" cy="80" r="68" stroke="var(--mint)" class="normal-arc"/>
-                {% if result.attack %}
-                  <circle cx="80" cy="80" r="68" stroke="var(--peach)" class="attack-arc" pathLength="100" stroke-dasharray="{{ attack_pct }} 100"/>
-                {% endif %}
-                {% if result.attack and result.normal %}
-                  <circle cx="80" cy="80" r="68" stroke="var(--ring-gap)" pathLength="100" stroke-dasharray="0.65 {{ [attack_pct - 0.65, 0] | max }} 0.65 100"/>
-                {% endif %}
-              </svg>
-              <strong>{{ result.total }}</strong>
-              <span>Total records</span>
-            </div>
-            <dl class="breakdown">
-              {% for key, label, count, percentage in [('normal', 'Normal', result.normal, normal_pct), ('attack', 'Attack', result.attack, attack_pct)] %}
-                <div id="{{ key }}">
-                  <dt><i class="mark {{ key }}"></i>{{ label }}</dt>
-                  <dd>{{ count }} <span>{{ '%g' | format(percentage | round(1)) }}%</span></dd>
-                </div>
-              {% endfor %}
-            </dl>
+      <div class="panel overview">
+        <section class="summary" aria-label="Prediction summary">
+          <div id="total" class="donut" role="img" aria-label="Total: {{ result.total }}, Normal: {{ result.normal }}, Attack: {{ result.attack }}">
+            <svg viewBox="0 0 160 160" aria-hidden="true">
+              {% set gap = [0.7, attack_pct / 3, normal_pct / 3] | min %}
+              <circle cx="80" cy="80" r="70" stroke="var(--normal)" pathLength="100"
+                      stroke-dasharray="{{ normal_pct - gap }} 100" stroke-dashoffset="{{ -gap / 2 }}"/>
+              <circle cx="80" cy="80" r="70" stroke="var(--attack)" pathLength="100"
+                      stroke-dasharray="{{ attack_pct - gap }} 100" stroke-dashoffset="{{ -normal_pct - gap / 2 }}"/>
+            </svg>
+            <strong {% if result.total >= 1000 %}class="large-total"{% endif %}>{{ '{:,}'.format(result.total) }}</strong>
+            <span>Total records</span>
           </div>
+          <dl class="breakdown">
+            {% for key, label, count, percentage in [('normal', 'Normal', result.normal, normal_pct), ('attack', 'Attack', result.attack, attack_pct)] %}
+              <div id="{{ key }}">
+                <dt><i class="mark {{ key }}"></i>{{ label }}</dt>
+                <dd>{{ '{:,}'.format(count) }} <span>{{ '%g' | format(percentage | round(1)) }}%</span></dd>
+              </div>
+            {% endfor %}
+          </dl>
         </section>
 
-        <section class="panel map" aria-labelledby="map-title">
+        <section class="map" aria-labelledby="map-title">
           <div class="map-heading">
             <h2 id="map-title">Record map</h2>
-            <div class="legend">
-              <span><i class="mark normal"></i>Normal</span>
-              <span><i class="mark attack"></i>Attack</span>
-            </div>
+            <span id="map-hint">{{ icon('cursor') }}<span>Select a record for details</span></span>
           </div>
           <div id="record-map" aria-label="Records in CSV order" role="group">
             {% for batch in result.records | batch(25) %}
@@ -146,17 +148,16 @@
                             tabindex="{{ 0 if row.record_number == 1 else -1 }}"></button>
                   {% endfor %}
                 </div>
-                <span>{{ '%03d' | format(batch[-1].record_number) }}</span>
+                <span>{% if batch | length == 25 %}{{ '%03d' | format(batch[-1].record_number) }}{% endif %}</span>
               </div>
             {% endfor %}
           </div>
-          <p class="map-hint">Select a record to view its details.</p>
         </section>
       </div>
 
       <section class="panel alerts" aria-labelledby="alerts-title" data-page-size="{{ page_size }}">
         <div class="toolbar">
-          <h2 id="alerts-title">Predicted alerts <span class="count">{{ result.attack }}</span></h2>
+          <h2 id="alerts-title">Predicted alerts <span class="count">{{ '{:,}'.format(result.attack) }}</span></h2>
           {% if alerts %}
             <label class="search">
               {{ icon('search') }}
@@ -170,27 +171,38 @@
           {% endif %}
         </div>
         {% if alerts %}
+          {% macro column(key, label) %}
+            <th scope="col" {% if key == "record_number" %}aria-sort="ascending"{% endif %}>
+              <button type="button" data-sort="{{ key }}">{{ label }}{{ icon('sort') }}{{ icon('arrow') }}</button>
+            </th>
+          {% endmacro %}
           <table id="alerts-table" aria-labelledby="alerts-title">
             <thead>
               <tr>
-                <th scope="col">Record</th>
+                {{ column('record_number', 'Record') }}
                 <th scope="col">Prediction</th>
                 {% if has_details %}
-                  <th scope="col">Destination port</th>
-                  <th scope="col">Duration (µs)</th>
-                  <th scope="col">Packets</th>
+                  {{ column('port', 'Destination port') }}
+                  {{ column('duration_us', 'Duration (µs)') }}
+                  {{ column('packets', 'Packets') }}
                 {% endif %}
                 <th scope="col" aria-label="Details"></th>
               </tr>
             </thead>
             <tbody>
+              {% if has_details %}{% set max_duration = (alerts | max(attribute="duration_us")).duration_us %}{% endif %}
               {% for row in alerts %}
                 <tr data-record="{{ row.record_number }}" {% if loop.index > page_size %}hidden{% endif %}>
-                  <td>{{ row.record_number }}</td>
-                  <td><span class="prediction-badge">Attack <span>{{ row.prediction }}</span></span></td>
+                  <td><span class="record-no">{{ row.record_number }}</span></td>
+                  <td><span class="prediction-badge"><i class="mark attack"></i>Attack</span></td>
                   {% if has_details %}
                     <td>{{ row.port }}</td>
-                    <td>{{ '{:,}'.format(row.duration_us | int) }}</td>
+                    <td>
+                      <div class="duration">
+                        <span>{{ '{:,}'.format(row.duration_us | int) }}</span>
+                        <span aria-hidden="true" class="track" title="Relative to the longest flagged flow"><i style="width: {{ 100 * (row.duration_us / max_duration) if max_duration else 0 }}%"></i></span>
+                      </div>
+                    </td>
                     <td>{{ '{:,}'.format(row.packets) }}</td>
                   {% endif %}
                   <td><button type="button" class="row-button" aria-label="View record {{ row.record_number }}" aria-haspopup="dialog">{{ icon('right') }}</button></td>
