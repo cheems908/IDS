@@ -133,6 +133,25 @@ Two normal records triggered false alarms. All three missed attacks were Bot rec
 
 See [row-level predictions](results/predictions.csv), [misclassified records](results/error_analysis.json) and [counts by original class](results/attack_diagnostics.json).
 
+## Experiment figures
+
+[![Confusion matrix, cross-validation scores, error counts and detection rates by attack type](results/figures/combined.png)](results/figures/combined.png)
+
+**Figure 1. Classification results on the CIC-IDS2017 subset.** Panels (a) and (d) use the 2,000 held-out records. Panels (b) and (c) use the same five stratified folds of the 8,000 training records.
+
+- **(a)** [Random forest confusion matrix](results/figures/confusion_matrix.png). Each cell gives a count and its percentage of the actual class. Shading encodes the row percentage.
+- **(b)** [Classifier performance](results/figures/model_performance.png). Markers show scores pooled across all out-of-fold predictions. Whiskers span the minimum and maximum scores observed across the five folds.
+- **(c)** [Classification errors](results/figures/error_comparison.png). Bars show false positives and false negatives summed over the five folds.
+- **(d)** [Detection rate by attack type](results/figures/attack_detection_rates.png). Labels give the number detected divided by the number of labelled attacks in each category. Only six Bot records were available.
+
+[Combined PNG](results/figures/combined.png) | [All five figures at 600 dpi](results/figures/)
+
+To regenerate the figures after cross-validation and evaluation, run the following command from the project root. uv installs Matplotlib in an isolated script environment, leaving the training environment unchanged.
+
+```bash
+uv run --script scripts/plot_results.py
+```
+
 ## Tests and verification
 
 ```bash
