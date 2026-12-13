@@ -4,8 +4,10 @@ import joblib
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.model_selection import StratifiedKFold
 
 from ids.evaluate import by_label, ranking_counts, summarize
+from ids.prepare_data import sha
 from ids.schema import ROOT
 
 
@@ -28,6 +30,45 @@ def test_ranking_keeps_ties_together_in_descending_order():
 def test_mismatched_manifest():
     with pytest.raises(ValueError, match="Manifest"):
         by_label(pd.DataFrame({"actual": [0, 1]}), pd.Series(["Bot", "BENIGN"]))
+
+
+def check_oof_scores(rows, model_name, saved):
+    attack = rows["actual"] == 1
+    alert = rows[model_name] == 1
+    tp = int((attack & alert).sum())
+    fp = int((~attack & alert).sum())
+    fn = int((attack & ~alert).sum())
+    tn = int((~attack & ~alert).sum())
+
+    assert (tn, fp, fn, tp) == (saved["true_negatives"], saved["false_positives"],
+                                saved["false_negatives"], saved["true_positives"])
+    assert saved["recall"] == pytest.approx(tp / (tp + fn))
+    assert saved["f1"] == pytest.approx(2 * tp / (2 * tp + fp + fn))
+
+
+def test_oof_rows_match_folds_and_scores():
+    results = ROOT / "results"
+    report = json.loads((results / "cross_validation.json").read_text())
+    train_path = ROOT / "data/processed/train.csv"
+    assert report["data_sha256"] == sha(train_path)
+    labels = pd.read_csv(train_path, usecols=["label"])["label"]
+    rows = pd.read_csv(results / "oof_predictions.csv")
+    np.testing.assert_array_equal(rows["train_row"], range(1, len(labels) + 1))
+    np.testing.assert_array_equal(rows["actual"], labels)
+
+    # 从 seed 重建五折，两个模型都要使用同一批 validation rows
+    split = StratifiedKFold(n_splits=5, shuffle=True, random_state=report["seed"])
+    for number, (_, valid) in enumerate(split.split(rows, labels), 1):
+        np.testing.assert_array_equal(np.flatnonzero(rows["fold"] == number), valid)
+
+    assert {entry["model"] for entry in report["models"]} == {"Random Forest", "Logistic Regression"}
+    for entry in report["models"]:
+        name = entry["model"]
+        assert rows[name].isin([0, 1]).all()
+        check_oof_scores(rows, name, entry["out_of_fold"])
+        assert [fold["fold"] for fold in entry["folds"]] == list(range(1, 6))
+        for fold in entry["folds"]:
+            check_oof_scores(rows[rows["fold"] == fold["fold"]], name, fold)
 
 
 def test_saved_comparison_and_groups():

@@ -60,6 +60,12 @@ def format_summary(rows, n):
     if any(r["precision_undefined"] for r in rows):
         lines.append("Precision is undefined when there are no predicted attacks.")
     forest = next(row for row in rows if row["model"] == "model")
+    baseline = next(row for row in rows if row["model"] == "baseline")
+    # 用 percentage points 比较两个分数，基线的 F1 可以为 0
+    accuracy_gain = 100 * (forest["accuracy"] - baseline["accuracy"])
+    f1_gain = 100 * (forest["f1"] - baseline["f1"])
+    lines.append(f"Random forest minus baseline (percentage points): "
+                 f"accuracy {accuracy_gain:+.2f}, F1 {f1_gain:+.2f}")
     (tn, fp), (fn, tp) = forest["matrix"]
     lines.extend(["", "Random forest (chosen classifier)",
                   f"{'Actual / predicted':<22}{'Normal':>11}{'Attack':>11}",
