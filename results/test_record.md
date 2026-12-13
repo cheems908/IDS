@@ -1,6 +1,6 @@
 # Task D regression test record
 
-**12 December 2026 | 38 passed | 0 failed | 0 errors | 0 skipped | 0 warnings | 19.09 s**
+**13 December 2026 | 44 passed | 0 failed | 0 errors | 0 skipped | 0 warnings | 30.04 s**
 
 Windows, Python 3.11.9, pytest 9.2.0, pandas 3.1.2, NumPy 2.4.6 and scikit-learn 1.9.1.
 See [pytest output](pytest.log), [JUnit results](pytest.xml) and [HTTP checks](http_smoke.log). The JUnit hostname has been normalized.
@@ -15,9 +15,26 @@ Run `python -m pytest -q -W error -p no:cacheprovider --junitxml=results/pytest.
 | --- | --- | --- |
 | Valid input produces one prediction per row | T01, T35 | 150 demo rows produced 150 records. |
 | Invalid input is rejected safely | T02, T12, T37 | Missing columns raised `InputError`. Invalid dashboard inputs returned HTTP 400. |
-| Predictions are binary | T01, T16 | Both 0 and 1 occurred. No other prediction value appeared. |
+| Predictions are binary | T01, T16, T42 | The forest and logistic regression each returned 150 binary predictions for the demo. Both 0 and 1 occurred. |
 | Counts and alerts match a known example | T11 | Predictions [0, 1, 1] gave 3 total, 1 normal and 2 attacks. Only records 2 and 3 appeared as alerts. |
 
+
+## Baseline and logistic regression
+
+Member 2 module, 13 December 2026. Codex ran the [automated checks](../tests/test_baseline_logistic.py) in the pinned Windows environment. The [run output](baseline_logistic.log) and [metadata](../artifacts/run_metadata.json) record the results.
+
+Run `python -m ids.train --baseline-logistic` followed by `python -m pytest -q -s -W error tests/test_baseline_logistic.py`. The training input is `data/processed/train.csv`, with feature order from `artifacts/feature_schema.json`. T42 uses `data/demo/demo.csv` for inference only.
+
+| ID | Test case | Expected result | Actual result | Status |
+| --- | --- | --- | --- | --- |
+| T39 | `test_baseline_learns_the_training_majority` | Predict the most frequent training class on every row. Reverse the labels and fit again to check that the output changes. | Class 0 on all 8,000 rows with 5,131 normal and 2,869 attack labels. Class 1 on every row after reversal. | PASS |
+| T40 | `test_scaler_uses_only_training_rows_in_every_fold` | Recompute all 77 feature means and population variances on each fold's fitting rows and compare with the fitted scaler. | All five sets matched. Each scaler saw 6,400 rows with 1,600 excluded. The solver used 60, 53, 60, 56 and 61 iterations. | PASS |
+| T41 | `test_training_only_handoff` | Train with just the training CSV and schema in a clean directory. Reload both models and verify feature order and predictions. | Only the two requested models were created. Both preserved feature order and matched the saved models on all 8,000 rows. | PASS |
+| T42 | `test_saved_logistic_predictions_are_binary` | Return one binary prediction per unlabelled demo row through the prediction backend. | 150 outputs, 93 normal and 57 attack. Both labels occurred. | PASS |
+| T43 | `test_nonconvergence_stops_training` | A deliberately insufficient one-iteration budget must stop training before saving. | The fitting function raised the expected `ConvergenceWarning` as an exception. | PASS |
+| T44 | `test_saved_training_details_match_models` | Verify the recorded baseline strategy, majority label, solver iterations and full-training scaler against the saved models and training data. | The baseline used the most frequent label, 0. L-BFGS took 63 iterations. The scaler matched all 8,000 training rows. | PASS |
+
+The training data and feature schema regenerated with Task A commit `1ea225a` matched the repository copies byte for byte. In a fresh ZIP extraction, the pair, logistic-only and full training commands reproduced the saved model hashes. The five-fold comparison matched `cross_validation.json` and all 44 tests passed in 21.38 seconds. No issues remain open for these six checks.
 
 ## Four added dashboard tests
 

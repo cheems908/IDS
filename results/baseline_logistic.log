@@ -1,0 +1,24 @@
+$ python -m ids.train --baseline-logistic
+Baseline: 5131 normal, 2869 attack, majority class 0
+Logistic regression: lbfgs converged in 63 iterations (limit 1000)
+Saved artifacts/baseline.joblib (8000 training rows, reload verified)
+Saved artifacts/logistic_regression.joblib (8000 training rows, reload verified)
+
+$ python -m pytest -q -s -W error tests/test_baseline_logistic.py
+.Fold 1: 6400 fit, 1600 validation, 77 means and variances verified, 60 iterations
+Fold 2: 6400 fit, 1600 validation, 77 means and variances verified, 53 iterations
+Fold 3: 6400 fit, 1600 validation, 77 means and variances verified, 60 iterations
+Fold 4: 6400 fit, 1600 validation, 77 means and variances verified, 56 iterations
+Fold 5: 6400 fit, 1600 validation, 77 means and variances verified, 61 iterations
+.Baseline: 5131 normal, 2869 attack, majority class 0
+Logistic regression: lbfgs converged in 63 iterations (limit 1000)
+Saved artifacts/baseline.joblib (8000 training rows, reload verified)
+Saved artifacts/logistic_regression.joblib (8000 training rows, reload verified)
+.Demo: 93 normal, 57 attack
+.Baseline: 5131 normal, 2869 attack, majority class 0
+..
+6 passed in 2.82s
+
+README model loading example (model, flows, predicted attacks)
+baseline 150 0
+logistic_regression 150 57
