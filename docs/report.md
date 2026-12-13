@@ -33,13 +33,14 @@ No reliable flow association key is available: stratification cannot prevent rel
 
 ## 2. Models and test results
 
-DummyClassifier(strategy="most_frequent") learns the majority label from 8,000 training rows. The forest Pipeline fits VarianceThreshold on training data only, then RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1). No scaling, parameter search or test-driven tuning is used [2].
+DummyClassifier(strategy="most_frequent") learns the majority label from 8,000 training rows. The forest Pipeline fits VarianceThreshold on training data only, then RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1). Logistic regression uses training-only standardization. No test-driven tuning is used [2].
 
-Both models use the same 2,000-row fixed test set; attack is the positive label [3]. Parameters come from the saved model and metadata; counts and cases below come from saved predictions joined to the manifest. The generator rejects mismatched model/data hashes or inconsistent metrics.
+All three models use the same 2,000-row fixed test set; attack is the positive label [3]. Parameters come from the saved model and metadata; counts and cases below come from saved predictions joined to the manifest. The generator rejects mismatched model/data hashes or inconsistent metrics.
 
 | Model | Accuracy | Precision | Recall | F1 |
 | --- | --- | --- | --- | --- |
 | baseline | 0.6415 | 0.0000 | 0.0000 | 0.0000 |
+| logistic_regression | 0.9765 | 0.9479 | 0.9888 | 0.9679 |
 | model | 0.9975 | 0.9972 | 0.9958 | 0.9965 |
 
 For a model predicting no positives, precision is undefined and displayed as 0 by the documented convention. The comparison flags this condition in metrics.json. All metrics are recomputed from predictions in tests.
@@ -94,13 +95,11 @@ The team must confirm actual names and technical contributions. Suggested respon
 
 | Member (confirm name) | Suggested review area | Evidence required |
 | --- | --- | --- |
-| 1 | Data preparation, cleaning and train/test split | Actual file/commit/issue |
-| 2 | Baseline and classifier training | Actual file/commit/issue |
-| 3 | Model evaluation and error analysis | Actual file/commit/issue |
-| 4 | Flask dashboard and prediction display | Actual file/commit/issue |
-| 5 | Input validation and testing | Actual file/commit/issue |
-| 6 | System integration and reproduction testing | Actual file/commit/issue |
-| 7 | Technical documentation and setup verification | Actual file/commit/issue |
+| 1 | Data and cleaning | Actual file/commit/issue |
+| 2 | Model and evaluation | Actual file/commit/issue |
+| 3 | Dashboard | Actual file/commit/issue |
+| 4 | Tests and input safety | Actual file/commit/issue |
+| 5 | Integration and documentation | Actual file/commit/issue |
 
 Each member must write an individual statement of at most 200 words, explain a decision and their learning, and complete a separate AI declaration. Templates are supplied. Codex generated and revised code/tests/documentation and executed local experiments; students must review and understand the work. Personal reflection and human contribution are not inferred.
 

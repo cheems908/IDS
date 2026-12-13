@@ -208,3 +208,26 @@ Run `python -m ids.prepare_data --config config.json` **before** the reproductio
 | `python scripts/reproduce.py` | Uses uv to create a fresh environment from a temporary ZIP extraction, reruns training, cross-validation, evaluation, prediction and tests, then rebuilds the report and ZIP in that copy. |
 
 The isolated run requires permission to bind a local port. Add `--offline` to the reproduction command if all required packages are cached. Review [reproduction.log](results/reproduction.log) for commands, exit codes and the final archive check. Confirm course approval and data redistribution terms before sharing the archive.
+
+## Task B evaluation and interpretation
+
+Run `python -m ids.evaluate` after training. All three saved classifiers use the
+same fixed test rows. In results/comparison.csv and metrics.json, model denotes
+random forest. Each matrix uses actual rows and predicted columns (normal first).
+Precision is stored as zero with precision_undefined=true for no predicted attacks.
+The constant baseline has ROC AUC 0.5 and average precision equal to prevalence.
+
+- [Test metrics and confusion matrices](results/model_comparison.png)
+- [ROC and precision-recall curves](results/ranking_curves.png) use attack probabilities.
+- [Standardized logistic coefficients](results/logistic_coefficients.png) show
+  changes in log-odds holding other features fixed. Correlated features can share
+  weight. These associations do not establish causes or explain a single decision.
+- [Per-label results](results/by_label.csv) report benign false-positive rate
+  and attack recall. Only six Bot rows are available. The forest detected three
+  and logistic regression detected none, so aggregate recall hides a weakness.
+
+Run `python -m ids.thresholds` separately to compare five thresholds on pooled
+out-of-fold training probabilities (five stratified folds, seed from config.json).
+The highest F1 in results/thresholds_oof.csv is exploratory. Selection and scoring
+use the same folds, so this is not an independent performance estimate.
+The experiment leaves saved models, test metrics and dashboard decisions unchanged.

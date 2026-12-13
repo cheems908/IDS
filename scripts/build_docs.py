@@ -75,8 +75,8 @@ def report_sections(root):
             'No reliable flow association key is available: stratification cannot prevent related flows across splits. The manifest maps test order to source file, original CSV line and original label; none are model features.'
         ]),
         ('2. Models and test results',[
-            f'DummyClassifier(strategy="most_frequent") learns the majority label from {audit["train"]["rows"]:,} training rows. The forest Pipeline fits VarianceThreshold on training data only, then RandomForestClassifier(n_estimators={forest.n_estimators}, random_state={forest.random_state}, n_jobs={forest.n_jobs}). No scaling, parameter search or test-driven tuning is used [2].',
-            f'Both models use the same {len(predictions):,}-row fixed test set; attack is the positive label [3]. Parameters come from the saved model and metadata; counts and cases below come from saved predictions joined to the manifest. The generator rejects mismatched model/data hashes or inconsistent metrics.',
+            f'DummyClassifier(strategy="most_frequent") learns the majority label from {audit["train"]["rows"]:,} training rows. The forest Pipeline fits VarianceThreshold on training data only, then RandomForestClassifier(n_estimators={forest.n_estimators}, random_state={forest.random_state}, n_jobs={forest.n_jobs}). Logistic regression uses training-only standardization. No test-driven tuning is used [2].',
+            f'All three models use the same {len(predictions):,}-row fixed test set; attack is the positive label [3]. Parameters come from the saved model and metadata; counts and cases below come from saved predictions joined to the manifest. The generator rejects mismatched model/data hashes or inconsistent metrics.',
             comparison,
             'For a model predicting no positives, precision is undefined and displayed as 0 by the documented convention. The comparison flags this condition in metrics.json. All metrics are recomputed from predictions in tests.',
             [['Actual / predicted','0 normal','1 attack'],['0 normal']+cm[0],['1 attack']+cm[1]],

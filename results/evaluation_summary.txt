@@ -1,7 +1,8 @@
-   model  accuracy  precision   recall       f1  precision_undefined
-baseline    0.6415   0.000000 0.000000 0.000000                 True
-   model    0.9975   0.997207 0.995816 0.996511                False
-Confusion matrix (actual rows / predicted columns, 0 then 1):
-[[1281    2]
- [   3  714]]
-Actual errors and original-label support are saved in error_analysis.json and attack_diagnostics.json. No causal explanation inferred from feature values alone.
+              model  accuracy  precision   recall       f1  precision_undefined  fp  fn  roc_auc  average_precision
+           baseline    0.6415   0.000000 0.000000 0.000000                 True   0 717 0.500000           0.358500
+logistic_regression    0.9765   0.947861 0.988842 0.967918                False  39   8 0.993506           0.988577
+              model    0.9975   0.997207 0.995816 0.996511                False   2   3 0.999960           0.999925
+Matrices: actual rows, predicted columns (normal, attack)
+Majority baseline: [[1283, 0], [717, 0]]
+Logistic regression: [[1244, 39], [8, 709]]
+Random forest: [[1281, 2], [3, 714]]
