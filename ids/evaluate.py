@@ -11,6 +11,18 @@ from .prepare_data import sha
 from .schema import ROOT, cli, load_config, save
 
 
+def ranking_counts(actual, scores):
+    """Keep tied scores together so the plotting script needs no model dependencies."""
+    tables = []
+    for name, probabilities in scores.items():
+        if name == "baseline":
+            continue
+        labels = pd.DataFrame({"tp": actual, "fp": 1 - actual})
+        counts = labels.groupby(probabilities).sum().sort_index(ascending=False).cumsum()
+        tables.append(counts.assign(model=name))
+    return pd.concat(tables, ignore_index=True)
+
+
 def summarize(name, actual, prediction, scores):
     matrix = confusion_matrix(actual, prediction, labels=[0, 1])
     return dict(model=name, accuracy=accuracy_score(actual, prediction),
@@ -34,6 +46,28 @@ def by_label(output, labels):
                              measure="false_positive_rate" if label == "BENIGN" else "recall",
                              rate=float(group[name].mean())))
     return rows
+
+
+def format_summary(rows, n):
+    """Keep the four coursework measures together in the terminal and saved text."""
+    metrics = ("accuracy", "precision", "recall", "f1")
+    lines = [f"Held-out test set ({n:,} rows, attack = 1)",
+             f"{'Classifier':<22}{'Accuracy':>11}{'Precision':>11}{'Recall':>11}{'F1':>11}"]
+    for row in rows:
+        values = ["undefined" if key == "precision" and row["precision_undefined"]
+                  else f"{row[key]:.2%}" for key in metrics]
+        lines.append(f"{NAMES[row['model']]:<22}" + "".join(f"{v:>11}" for v in values))
+    if any(r["precision_undefined"] for r in rows):
+        lines.append("Precision is undefined when there are no predicted attacks.")
+    forest = next(row for row in rows if row["model"] == "model")
+    (tn, fp), (fn, tp) = forest["matrix"]
+    lines.extend(["", "Random forest (chosen classifier)",
+                  f"{'Actual / predicted':<22}{'Normal':>11}{'Attack':>11}",
+                  f"{'Normal':<22}{tn:>11,}{fp:>11,}",
+                  f"{'Attack':<22}{fn:>11,}{tp:>11,}",
+                  f"False alarms: {fp} of {tn+fp:,} normal records. "
+                  f"Missed attacks: {fn} of {fn+tp:,} attacks."])
+    return "\n".join(lines) + "\n"
 
 
 def evaluate(config):
@@ -76,11 +110,11 @@ def evaluate(config):
     table = pd.DataFrame(rows).drop(columns="matrix")
     table.to_csv(folder / "comparison.csv", index=False)
     output.to_csv(folder / "predictions.csv", index=False)
+    ranking_counts(actual, scores).to_csv(folder / "ranking_counts.csv", index=False)
     coefficients.to_csv(folder / "logistic_coefficients.csv", index=False)
     coefficient_plot(folder, coefficients)
     comparison_plots(folder, rows, actual, scores)
-    summary = table.to_string(index=False) + "\nMatrices: actual rows, predicted columns (normal, attack)\n"
-    summary += "".join(f'{NAMES[r["model"]]}: {r["matrix"]}\n' for r in rows)
+    summary = format_summary(rows, len(actual))
     (folder / "evaluation_summary.txt").write_text(summary)
     print(summary)
 

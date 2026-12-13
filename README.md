@@ -2,7 +2,7 @@
 
 FlowLens classifies saved network flows as **normal (0)** or **attack (1)** and displays the predictions in a local Flask dashboard. The project includes trained models, a label-free demo and the data splits used for evaluation. You can run the demo without downloading the raw dataset or retraining a model.
 
-[Quick start](#quick-start) · [Project structure](#project-structure) · [Data](#data-and-split) · [Training](#model-training) · [Cross-validation](#five-fold-cross-validation) · [Evaluation](#held-out-test-results) · [Tests](#tests-and-verification) · [Reproduction](#reproduce-the-project)
+[Quick start](#quick-start) · [Project structure](#project-structure) · [Data](#data-and-split) · [Training](#model-training) · [Cross-validation](#five-fold-cross-validation-training-only) · [Evaluation](#held-out-test-results) · [Tests](#tests-and-verification) · [Reproduction](#reproduce-the-project)
 
 ## Quick start
 
@@ -69,7 +69,7 @@ The project uses three Friday files from [CIC-IDS2017](https://www.unb.ca/cic/da
 | Split | Normal | Attack | Total | Use |
 | --- | ---: | ---: | ---: | --- |
 | Training | 5,131 | 2,869 | 8,000 | Fit models and compare classifiers |
-| Test | 1,283 | 717 | 2,000 | Evaluate the baseline and selected classifier |
+| Test | 1,283 | 717 | 2,000 | Evaluate all three saved models on identical rows |
 | Total | 6,414 | 3,586 | 10,000 | 80/20 split |
 
 The demo contains the first 150 test rows with labels removed. It adds no independent evaluation data. The [data audit](results/data_audit.json) records the source hashes, cleaning counts and class distribution.
@@ -92,7 +92,7 @@ This command fits all three models on the 8,000 training rows, overwrites their 
 
 To restore only the logistic regression model, run `python -m ids.train --logistic-only`. If the recorded environment or other tracked inputs have changed, rebuild all three models. Load only trusted joblib files.
 
-## Five-fold cross-validation
+## Five-fold cross-validation (training only)
 
 ```bash
 python -m ids.compare_models
@@ -113,14 +113,17 @@ The random forest produced **161 fewer false alarms and 26 fewer missed attacks*
 python -m ids.evaluate
 ```
 
-This command evaluates the saved majority baseline and random forest on the same 2,000 held-out rows. The `model` entry in the [comparison CSV](results/comparison.csv) refers to the random forest.
+**Task B compares the majority baseline with the random forest.** Logistic regression is an additional comparison. A forest can capture interactions between features without scaling. We kept the default 100 trees, set seed 42 for repeatability and used all available cores for fitting. No settings or decision thresholds were tuned on the test set.
+
+All three models use the same 2,000 test rows, with attack (1) as the positive class. The [terminal summary](results/evaluation_summary.txt) shows the four measures and the chosen model's confusion matrix. In the [comparison CSV](results/comparison.csv), `model` means random forest.
 
 | Model | Accuracy | Precision | Recall | F1 |
 | --- | ---: | ---: | ---: | ---: |
-| Majority baseline | 64.15% | 0.00%* | 0.00% | 0.00% |
+| Majority baseline | 64.15% | Undefined | 0.00% | 0.00% |
+| Logistic regression | 97.65% | 94.79% | 98.88% | 96.79% |
 | Random forest | 99.75% | 99.72% | 99.58% | 99.65% |
 
-\* The baseline predicts no attacks, so precision is undefined. The evaluation displays zero and flags this in [metrics.json](results/metrics.json).
+The baseline learned that 5,131 of 8,000 training records were normal. Predicting normal every time gets 1,283 test records right but misses all 717 attacks. Precision is undefined because there are no predicted positives (0/0). The CSV and [JSON](results/metrics.json) store zero with `precision_undefined=true`. Recall and F1 are both zero.
 
 ### Random forest confusion matrix
 
@@ -129,7 +132,11 @@ This command evaluates the saved majority baseline and random forest on the same
 | Normal | 1,281 | 2 |
 | Attack | 3 | 714 |
 
-Two normal records triggered false alarms. All three missed attacks were Bot records. The forest detected **3 of 6 Bot records**, so aggregate recall hides weak performance on this small sample. The dataset covers only three files from 2017, and related flows may occur in both splits even after exact deduplication. These results cannot establish performance on a live network.
+**False alarms.** The forest flagged 2 of 1,283 normal flows (0.16%). For example, record 1,397 was benign but would require manual review. Excess false alarms can divert attention from real incidents.
+
+**Missed attacks.** The forest marked 3 of 717 attacks (0.42%) as normal. Record 88, for example, was a Bot flow that would never appear in the alert list. All three misses were Bot records.
+
+**Two limitations.** First, three Friday files from 2017 cover a narrow range of traffic. The forest detected only 3 of 6 Bot records, so high overall recall says little about this rare category or newer attacks. Second, related flows may still occur in both splits after exact deduplication. Performance could be lower on independent hosts or later time periods.
 
 See [row-level predictions](results/predictions.csv), [misclassified records](results/error_analysis.json) and [counts by original class](results/attack_diagnostics.json).
 
@@ -144,11 +151,25 @@ See [row-level predictions](results/predictions.csv), [misclassified records](re
 - **(c)** [Classification errors](results/figures/error_comparison.png). Bars show false positives and false negatives summed over the five folds.
 - **(d)** [Detection rate by attack type](results/figures/attack_detection_rates.png). Labels give the number detected divided by the number of labelled attacks in each category. Only six Bot records were available.
 
-[Combined PNG](results/figures/combined.png) | [All five figures at 600 dpi](results/figures/)
+[![ROC and precision-recall curves, logistic regression coefficients and threshold scores](results/figures/combined_task_b.png)](results/figures/combined_task_b.png)
 
-To regenerate the figures after cross-validation and evaluation, run the following command from the project root. uv installs Matplotlib in an isolated script environment, leaving the training environment unchanged.
+**Figure 2. Model discrimination and logistic regression on the CIC-IDS2017 subset.** Panels (a) and (b) compare attack probabilities on the same 2,000 held-out records. Insets magnify the regions where the curves nearly overlap. Panels (c) and (d) use training data only.
+
+- **(a)** [Receiver operating characteristic](results/figures/roc_curve.png). The inset shows false positive rates up to 10% and true positive rates above 90%. AUC covers the full curve.
+- **(b)** [Precision–recall curve](results/figures/precision_recall_curve.png). The inset shows the high-recall region. Average precision (AP) uses all score thresholds, with tied scores grouped together.
+- **(c)** [Standardized logistic coefficients](results/figures/logistic_coefficients.png). The four largest positive and four most negative [coefficients](results/logistic_coefficients.csv) describe changes in attack log-odds per training standard deviation, holding other features fixed. Correlated features can share weight. These associations do not establish causality.
+- **(d)** [Decision thresholds](results/figures/threshold_scores.png). On [pooled out-of-fold predictions](results/thresholds_oof.csv), moving from 0.5 to 0.6 reduced false positives from 167 to 92 but increased missed attacks from 45 to 83. These exploratory scores do not change the dashboard threshold.
+
+[Figure 1](results/figures/combined.png) | [Figure 2](results/figures/combined_task_b.png) | [All panels at 600 dpi](results/figures/)
+
+The [per-class counts](results/by_label.csv) show that logistic regression detected none of the six Bot records. The constant baseline has ROC AUC 0.5 and average precision equal to attack prevalence. The threshold comparison uses the same folds to explore and score candidate thresholds, so it is not an independent estimate of a tuned classifier's performance.
+
+To redraw both figures from the saved results, run `uv run --script scripts/plot_results.py`. To refresh the inputs after training, run the full sequence below. The plotting script uses Matplotlib in an isolated environment.
 
 ```bash
+python -m ids.evaluate
+python -m ids.compare_models
+python -m ids.thresholds
 uv run --script scripts/plot_results.py
 ```
 
@@ -208,26 +229,3 @@ Run `python -m ids.prepare_data --config config.json` **before** the reproductio
 | `python scripts/reproduce.py` | Uses uv to create a fresh environment from a temporary ZIP extraction, reruns training, cross-validation, evaluation, prediction and tests, then rebuilds the report and ZIP in that copy. |
 
 The isolated run requires permission to bind a local port. Add `--offline` to the reproduction command if all required packages are cached. Review [reproduction.log](results/reproduction.log) for commands, exit codes and the final archive check. Confirm course approval and data redistribution terms before sharing the archive.
-
-## Task B evaluation and interpretation
-
-Run `python -m ids.evaluate` after training. All three saved classifiers use the
-same fixed test rows. In results/comparison.csv and metrics.json, model denotes
-random forest. Each matrix uses actual rows and predicted columns (normal first).
-Precision is stored as zero with precision_undefined=true for no predicted attacks.
-The constant baseline has ROC AUC 0.5 and average precision equal to prevalence.
-
-- [Test metrics and confusion matrices](results/model_comparison.png)
-- [ROC and precision-recall curves](results/ranking_curves.png) use attack probabilities.
-- [Standardized logistic coefficients](results/logistic_coefficients.png) show
-  changes in log-odds holding other features fixed. Correlated features can share
-  weight. These associations do not establish causes or explain a single decision.
-- [Per-label results](results/by_label.csv) report benign false-positive rate
-  and attack recall. Only six Bot rows are available. The forest detected three
-  and logistic regression detected none, so aggregate recall hides a weakness.
-
-Run `python -m ids.thresholds` separately to compare five thresholds on pooled
-out-of-fold training probabilities (five stratified folds, seed from config.json).
-The highest F1 in results/thresholds_oof.csv is exploratory. Selection and scoring
-use the same folds, so this is not an independent performance estimate.
-The experiment leaves saved models, test metrics and dashboard decisions unchanged.

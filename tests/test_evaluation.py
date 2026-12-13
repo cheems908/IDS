@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ids.evaluate import by_label, summarize
+from ids.evaluate import by_label, ranking_counts, summarize
 from ids.schema import ROOT
 
 
@@ -15,6 +15,14 @@ def test_constant_baseline_ranking():
     assert result["matrix"] == [[2, 0], [1, 0]]
     assert result["roc_auc"] == .5
     assert result["average_precision"] == pytest.approx(1/3)
+
+
+def test_ranking_keeps_ties_together_in_descending_order():
+    actual = pd.Series([0, 1, 0, 1])
+    scores = {"model": np.array([.5, .9, .1, .5]), "baseline": np.zeros(4)}
+    counts = ranking_counts(actual, scores)
+    assert counts.model.tolist() == ["model"] * 3
+    assert counts[["tp", "fp"]].values.tolist() == [[1, 0], [2, 1], [2, 2]]
 
 
 def test_mismatched_manifest():

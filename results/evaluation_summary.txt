@@ -1,8 +1,12 @@
-              model  accuracy  precision   recall       f1  precision_undefined  fp  fn  roc_auc  average_precision
-           baseline    0.6415   0.000000 0.000000 0.000000                 True   0 717 0.500000           0.358500
-logistic_regression    0.9765   0.947861 0.988842 0.967918                False  39   8 0.993506           0.988577
-              model    0.9975   0.997207 0.995816 0.996511                False   2   3 0.999960           0.999925
-Matrices: actual rows, predicted columns (normal, attack)
-Majority baseline: [[1283, 0], [717, 0]]
-Logistic regression: [[1244, 39], [8, 709]]
-Random forest: [[1281, 2], [3, 714]]
+Held-out test set (2,000 rows, attack = 1)
+Classifier               Accuracy  Precision     Recall         F1
+Majority baseline          64.15%  undefined      0.00%      0.00%
+Logistic regression        97.65%     94.79%     98.88%     96.79%
+Random forest              99.75%     99.72%     99.58%     99.65%
+Precision is undefined when there are no predicted attacks.
+
+Random forest (chosen classifier)
+Actual / predicted         Normal     Attack
+Normal                      1,281          2
+Attack                          3        714
+False alarms: 2 of 1,283 normal records. Missed attacks: 3 of 717 attacks.
