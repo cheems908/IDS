@@ -30,6 +30,10 @@ def compare(config):
     seed = config["seed"]
     split = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
     folds = list(split.split(x, y))
+    oof = pd.DataFrame({"train_row": range(1, len(y) + 1), "fold": 0, "actual": y.to_numpy()})
+    # train_row 从 1 开始，和 CSV 的数据行对应
+    for number, (_, valid) in enumerate(folds, 1):
+        oof.loc[valid, "fold"] = number
     models = {
         "Random Forest": random_forest_pipeline(seed),
         "Logistic Regression": logistic_regression_pipeline(),
@@ -38,6 +42,8 @@ def compare(config):
     models_results = []
     for name, model in models.items():
         predicted = cross_val_predict(model, x, y, cv=folds)
+        # cross_val_predict 已经把预测放回原来的行序
+        oof[name] = predicted
         fold_results = [
             {"fold": number, **score(y.iloc[validation], predicted[validation])}
             for number, (_, validation) in enumerate(folds, 1)
@@ -66,6 +72,7 @@ def compare(config):
             "models": models_results,
         },
     )
+    oof.to_csv(ROOT / "results/oof_predictions.csv", index=False)
     summary = [
         {"model": result["model"], **result["out_of_fold"]} for result in models_results
     ]

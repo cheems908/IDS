@@ -140,6 +140,8 @@ Both classifiers use the same five shuffled, stratified folds of **train.csv onl
 
 The random forest produced **161 fewer false alarms and 26 fewer missed attacks** on the same folds. This supports its use as the default classifier. The command writes [pooled and per-fold results](results/cross_validation.json) and leaves the saved dashboard models unchanged.
 
+The [out-of-fold predictions](results/oof_predictions.csv) show the validation fold, true label and both predictions for each training row. `train_row` starts at 1 and excludes the CSV header. Run `python -m pytest -q tests/test_evaluation.py` to check the fold assignments and recalculate the scores from these rows.
+
 ## Held-out test results
 
 ```bash

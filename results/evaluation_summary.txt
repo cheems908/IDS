@@ -4,6 +4,7 @@ Majority baseline          64.15%  undefined      0.00%      0.00%
 Logistic regression        97.65%     94.79%     98.88%     96.79%
 Random forest              99.75%     99.72%     99.58%     99.65%
 Precision is undefined when there are no predicted attacks.
+Random forest minus baseline (percentage points): accuracy +35.60, F1 +99.65
 
 Random forest (chosen classifier)
 Actual / predicted         Normal     Attack

@@ -7,7 +7,7 @@
   "positive_label": 1,
   "folds": 5,
   "seed": 42,
-  "python": "3.11.9",
+  "python": "3.11.15",
   "versions": {
     "pandas": "3.1.2",
     "scikit-learn": "1.9.1",
