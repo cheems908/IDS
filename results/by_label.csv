@@ -1,0 +1,13 @@
+original_label,model,support,predicted_attack,measure,rate
+BENIGN,baseline,1283,0,false_positive_rate,0.0
+BENIGN,logistic_regression,1283,39,false_positive_rate,0.030397505845674203
+BENIGN,model,1283,2,false_positive_rate,0.001558846453624318
+Bot,baseline,6,0,recall,0.0
+Bot,logistic_regression,6,0,recall,0.0
+Bot,model,6,3,recall,0.5
+DDoS,baseline,416,0,recall,0.0
+DDoS,logistic_regression,416,416,recall,1.0
+DDoS,model,416,416,recall,1.0
+PortScan,baseline,295,0,recall,0.0
+PortScan,logistic_regression,295,293,recall,0.9932203389830508
+PortScan,model,295,295,recall,1.0

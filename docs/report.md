@@ -33,23 +33,28 @@ No reliable flow association key is available: stratification cannot prevent rel
 
 ## 2. Models and test results
 
-DummyClassifier(strategy="most_frequent") learns the majority label from 8,000 training rows. The forest Pipeline fits VarianceThreshold on training data only, then RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1). No scaling, parameter search or test-driven tuning is used [2].
+The majority baseline always predicts normal, the most frequent training class (5,131 of 8,000). It ignores the features. We chose a random forest because trees can capture interactions between flow measurements without scaling. We kept the default 100 trees, fixed random_state=42 for repeatability and used n_jobs=-1 for parallel fitting.
 
-Both models use the same 2,000-row fixed test set; attack is the positive label [3]. Parameters come from the saved model and metadata; counts and cases below come from saved predictions joined to the manifest. The generator rejects mismatched model/data hashes or inconsistent metrics.
+The forest removes constant columns. An additional logistic regression model uses standardized features. Both pipelines fit preprocessing only on training rows, including within each validation fold [2]. All three models predict the same held-out rows with their default decision rules. No test data were used to tune settings.
+
+Comparison on 2,000 test records. Attack (1) is the positive class [3].
 
 | Model | Accuracy | Precision | Recall | F1 |
 | --- | --- | --- | --- | --- |
-| baseline | 0.6415 | 0.0000 | 0.0000 | 0.0000 |
-| model | 0.9975 | 0.9972 | 0.9958 | 0.9965 |
+| Majority baseline | 64.15% | Undefined | 0.00% | 0.00% |
+| Logistic regression | 97.65% | 94.79% | 98.88% | 96.79% |
+| Random forest | 99.75% | 99.72% | 99.58% | 99.65% |
 
-For a model predicting no positives, precision is undefined and displayed as 0 by the documented convention. The comparison flags this condition in metrics.json. All metrics are recomputed from predictions in tests.
+The baseline predicts no attacks, so precision has a zero denominator (0/0). It misses all 717 attacks. Recall and F1 are both zero. The machine-readable results store zero for undefined precision and flag it explicitly.
+
+Random forest confusion matrix. Rows show the actual class and columns show the prediction.
 
 | Actual / predicted | 0 normal | 1 attack |
 | --- | --- | --- |
 | 0 normal | 1281 | 2 |
 | 1 attack | 3 | 714 |
 
-False positives (normal flagged as attack): 2. False negatives (missed attacks): 3. The following are actual errors, up to eight cases; complete source details and statistics are in results/error_analysis.json.
+The forest raised 2 false alarms among 1,283 normal records (0.16%). Reviewing these benign flows takes time away from real incidents. It missed 3 of 717 attacks (0.42%), so those records would not appear in the alert list. All 3 missed attacks were labelled Bot.
 
 | Test record | Actual type | Predicted | Source CSV line |
 | --- | --- | --- | --- |
@@ -59,18 +64,20 @@ False positives (normal flagged as attack): 2. False negatives (missed attacks):
 | 1614 | Bot | 0 | 111467 |
 | 1890 | BENIGN | 1 | 238476 |
 
-Test record numbers are one-based. A label identifies the observed error type; feature values alone do not establish its cause. These same-source test results do not establish real-network performance.
+The table lists up to eight forest errors by test record number (starting at 1). See results/error_analysis.json for the full list. The labels identify the errors but do not explain their causes.
 
 
 ## 3. Dashboard, validation and limits
 
-The fixed demo contains 150 test-derived records saved without labels or provenance. Flask calls the shared predict_file and persisted pipeline, showing total, predicted normal, predicted attack and the first 20 alerts in input order. Predictions are not confirmed incidents.
+The fixed demo contains 150 test-derived records saved without labels or provenance. Flask calls the shared predict_file and persisted pipeline, showing total, predicted normal, predicted attack and a searchable, paginated list of alerts. Predictions are not confirmed incidents.
 
 CSV is parsed once with strict quoting and exact row width, preventing pandas from shifting an over-wide row into an index. Validation rejects empty inputs, duplicate/missing/extra columns, nonnumeric/nonfinite values, invalid ports and noninteger/negative packet or flag counts. Valid reordered columns are restored to schema order. Preparation and inference share the same field rules and -1 window exception.
 
-The page rejects invalid input with HTTP 400 and a readable message. It offers no uploads or HTTP-selected paths. Binding is 127.0.0.1, debug is off, and requests never train. Jinja escapes rendered values [4].
+The page rejects invalid input with HTTP 400 and a readable message. Users may select a local CSV within the 8 MiB request limit. The server processes it locally and accepts no client-specified server paths. Binding is 127.0.0.1, debug is off, and requests never train. Jinja escapes rendered values [4].
 
 Regression tests cover row-width/quoting failures, range boundaries and sentinel exceptions, real model inference, column reordering, new-process reload, train/test separation, independently computed metrics, fresh extraction without dist, and alternate training seed report generation. An independent [0,1,1] stub verifies total 3, normal 1, attack 2 and alerts 2 and 3. Results and commands are in results/test_record.md and pytest.xml.
+
+Random forest predictions by original test label. For BENIGN, the last column counts false alarms.
 
 | Original test label | Support | Predicted attack |
 | --- | --- | --- |
@@ -94,13 +101,11 @@ The team must confirm actual names and technical contributions. Suggested respon
 
 | Member (confirm name) | Suggested review area | Evidence required |
 | --- | --- | --- |
-| 1 | Data preparation, cleaning and train/test split | Actual file/commit/issue |
-| 2 | Baseline and classifier training | Actual file/commit/issue |
-| 3 | Model evaluation and error analysis | Actual file/commit/issue |
-| 4 | Flask dashboard and prediction display | Actual file/commit/issue |
-| 5 | Input validation and testing | Actual file/commit/issue |
-| 6 | System integration and reproduction testing | Actual file/commit/issue |
-| 7 | Technical documentation and setup verification | Actual file/commit/issue |
+| 1 | Data and cleaning | Actual file/commit/issue |
+| 2 | Model and evaluation | Actual file/commit/issue |
+| 3 | Dashboard | Actual file/commit/issue |
+| 4 | Tests and input safety | Actual file/commit/issue |
+| 5 | Integration and documentation | Actual file/commit/issue |
 
 Each member must write an individual statement of at most 200 words, explain a decision and their learning, and complete a separate AI declaration. Templates are supplied. Codex generated and revised code/tests/documentation and executed local experiments; students must review and understand the work. Personal reflection and human contribution are not inferred.
 

@@ -12,6 +12,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib import colors
 from ids.schema import ROOT
 from ids.prepare_data import sha
+from ids.evaluation_plots import NAMES
 
 
 def report_sections(root):
@@ -31,7 +32,16 @@ def report_sections(root):
     from sklearn.metrics import confusion_matrix, accuracy_score, precision_score, recall_score, f1_score
     if confusion_matrix(predictions.actual, predictions.model, labels=[0,1]).tolist() != metrics['confusion_matrix']:
         raise ValueError('Confusion matrix disagrees with predictions')
+    if sorted(row['model'] for row in metrics['comparison']) != sorted(NAMES):
+        raise ValueError('Expected each of the three classifiers exactly once')
+    features = test.drop(columns='label')
     for row in metrics['comparison']:
+        name = row['model']
+        estimator = joblib.load(root / 'artifacts' / f'{name}.joblib')
+        if not (estimator.predict(features) == predictions[name].to_numpy()).all():
+            raise ValueError(f'Stale predictions for {name}. Run python -m ids.evaluate again.')
+        if row['precision_undefined'] != (predictions[name].sum() == 0):
+            raise ValueError(f'Incorrect precision flag for {name}')
         for key, f in [('accuracy',accuracy_score),('precision',precision_score),('recall',recall_score),('f1',f1_score)]:
             kwargs = {} if key == 'accuracy' else {'zero_division':0}
             if abs(row[key] - f(predictions.actual, predictions[row['model']], **kwargs)) > 1e-12:
@@ -63,7 +73,29 @@ def report_sections(root):
         mask = manifest.original_label == label
         diagnostics.append([label,int(mask.sum()),int(predictions.loc[mask,'model'].sum())])
     cm = metrics['confusion_matrix']
-    comparison = [['Model','Accuracy','Precision','Recall','F1']] + [[r['model']] + [f'{r[k]:.4f}' for k in ['accuracy','precision','recall','f1']] for r in metrics['comparison']]
+    comparison = [['Model', 'Accuracy', 'Precision', 'Recall', 'F1']]
+    for row in metrics['comparison']:
+        values = ['Undefined' if k == 'precision' and row['precision_undefined'] else f'{row[k]:.2%}'
+                  for k in ('accuracy', 'precision', 'recall', 'f1')]
+        comparison.append([NAMES[row['model']], *values])
+    train_labels = pd.read_csv(root / 'data/processed/train.csv', usecols=['label']).label
+    majority = int(train_labels.mode().iloc[0])
+    if not predictions.baseline.eq(majority).all():
+        raise ValueError('Baseline predictions do not match the training majority')
+    majority_name = 'normal' if majority == 0 else 'attack'
+    majority_count = int(train_labels.eq(majority).sum())
+    (tn, fp), (fn, tp) = cm
+    missed = manifest.loc[(predictions.actual == 1) & (predictions.model == 0), 'original_label']
+    missed_types = ', '.join(f'{label} ({n})' for label, n in missed.value_counts().items())
+    missed_note = f' Missed attacks by type: {missed_types}.' if missed_types else ''
+    if len(missed) > 1 and missed.nunique() == 1:
+        missed_note = f' All {len(missed)} missed attacks were labelled {missed.iloc[0]}.'
+    precision_note = (
+        f'The baseline predicts no attacks, so precision has a zero denominator (0/0). '
+        f'It misses all {fn+tp:,} attacks. Recall and F1 are both zero. '
+        'The machine-readable results store zero for undefined precision and flag it explicitly.'
+        if majority == 0 else 'The baseline flags every record, including all normal records.'
+    )
     bot = manifest.original_label=='Bot'
     bot_text = f'Bot detections are {int(predictions.loc[bot,"model"].sum())}/{int(bot.sum())}.' if bot.any() else 'There are no Bot test records in this run.'
     return [
@@ -75,20 +107,23 @@ def report_sections(root):
             'No reliable flow association key is available: stratification cannot prevent related flows across splits. The manifest maps test order to source file, original CSV line and original label; none are model features.'
         ]),
         ('2. Models and test results',[
-            f'DummyClassifier(strategy="most_frequent") learns the majority label from {audit["train"]["rows"]:,} training rows. The forest Pipeline fits VarianceThreshold on training data only, then RandomForestClassifier(n_estimators={forest.n_estimators}, random_state={forest.random_state}, n_jobs={forest.n_jobs}). No scaling, parameter search or test-driven tuning is used [2].',
-            f'Both models use the same {len(predictions):,}-row fixed test set; attack is the positive label [3]. Parameters come from the saved model and metadata; counts and cases below come from saved predictions joined to the manifest. The generator rejects mismatched model/data hashes or inconsistent metrics.',
+            f'The majority baseline always predicts {majority_name}, the most frequent training class ({majority_count:,} of {len(train_labels):,}). It ignores the features. We chose a random forest because trees can capture interactions between flow measurements without scaling. We kept the default {forest.n_estimators} trees, fixed random_state={forest.random_state} for repeatability and used n_jobs={forest.n_jobs} for parallel fitting.',
+            'The forest removes constant columns. An additional logistic regression model uses standardized features. Both pipelines fit preprocessing only on training rows, including within each validation fold [2]. All three models predict the same held-out rows with their default decision rules. No test data were used to tune settings.',
+            f'Comparison on {len(predictions):,} test records. Attack (1) is the positive class [3].',
             comparison,
-            'For a model predicting no positives, precision is undefined and displayed as 0 by the documented convention. The comparison flags this condition in metrics.json. All metrics are recomputed from predictions in tests.',
+            precision_note,
+            'Random forest confusion matrix. Rows show the actual class and columns show the prediction.',
             [['Actual / predicted','0 normal','1 attack'],['0 normal']+cm[0],['1 attack']+cm[1]],
-            f'False positives (normal flagged as attack): {cm[0][1]}. False negatives (missed attacks): {cm[1][0]}. The following are actual errors, up to eight cases; complete source details and statistics are in results/error_analysis.json.',
+            f'The forest raised {fp} false alarms among {tn+fp:,} normal records ({fp/(tn+fp):.2%}). Reviewing these benign flows takes time away from real incidents. It missed {fn} of {fn+tp:,} attacks ({fn/(fn+tp):.2%}), so those records would not appear in the alert list.{missed_note}',
             errors,
-            'Test record numbers are one-based. A label identifies the observed error type; feature values alone do not establish its cause. These same-source test results do not establish real-network performance.'
+            'The table lists up to eight forest errors by test record number (starting at 1). See results/error_analysis.json for the full list. The labels identify the errors but do not explain their causes.'
         ]),
         ('3. Dashboard, validation and limits',[
-            f'The fixed demo contains {audit["demo"]["rows"]} test-derived records saved without labels or provenance. Flask calls the shared predict_file and persisted pipeline, showing total, predicted normal, predicted attack and the first 20 alerts in input order. Predictions are not confirmed incidents.',
+            f'The fixed demo contains {audit["demo"]["rows"]} test-derived records saved without labels or provenance. Flask calls the shared predict_file and persisted pipeline, showing total, predicted normal, predicted attack and a searchable, paginated list of alerts. Predictions are not confirmed incidents.',
             'CSV is parsed once with strict quoting and exact row width, preventing pandas from shifting an over-wide row into an index. Validation rejects empty inputs, duplicate/missing/extra columns, nonnumeric/nonfinite values, invalid ports and noninteger/negative packet or flag counts. Valid reordered columns are restored to schema order. Preparation and inference share the same field rules and -1 window exception.',
-            'The page rejects invalid input with HTTP 400 and a readable message. It offers no uploads or HTTP-selected paths. Binding is 127.0.0.1, debug is off, and requests never train. Jinja escapes rendered values [4].',
+            'The page rejects invalid input with HTTP 400 and a readable message. Users may select a local CSV within the 8 MiB request limit. The server processes it locally and accepts no client-specified server paths. Binding is 127.0.0.1, debug is off, and requests never train. Jinja escapes rendered values [4].',
             'Regression tests cover row-width/quoting failures, range boundaries and sentinel exceptions, real model inference, column reordering, new-process reload, train/test separation, independently computed metrics, fresh extraction without dist, and alternate training seed report generation. An independent [0,1,1] stub verifies total 3, normal 1, attack 2 and alerts 2 and 3. Results and commands are in results/test_record.md and pytest.xml.',
+            'Random forest predictions by original test label. For BENIGN, the last column counts false alarms.',
             diagnostics,
             f'Limitation 1: 2017 traffic and only three Friday files give limited attack coverage. {bot_text} Rare-attack support is small; strong aggregate performance can obscure misses.',
             'Limitation 2: exact deduplication does not isolate sessions, hosts or time periods. Correlated flows may remain across splits. A future authorized evaluation needs reliable group keys and independent data, rather than additional tuning on this test set.'
