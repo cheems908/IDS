@@ -311,5 +311,12 @@
     "artifacts/feature_schema.json": "6d8736befbd714f1f7900a3c59b7f5aacbbd33e88d357d0bf4a8d023daec779e",
     "data/processed/train.csv": "cb838742e0fa569effb9d6cb8aac9b836beda96cb46aae6ca6ed74f37398f90a",
     "data/processed/test.csv": "75cd30d63718fdd37643f840c76c33b36b109ea49224cf28f8224277af344bf1"
-  }
+  },
+  "logistic_iterations": 63,
+  "baseline_parameters": {
+    "constant": null,
+    "random_state": null,
+    "strategy": "most_frequent"
+  },
+  "baseline_majority_class": 0
 }

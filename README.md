@@ -54,6 +54,7 @@ The server binds to `127.0.0.1` with debug mode off. It processes prerecorded fi
 | [data/processed/](data/processed/) | Labelled train and test splits plus a manifest linking rows to source files and original labels |
 | [data/demo/](data/demo/) | Label-free sample for the dashboard and command-line prediction |
 | [ids/prepare_data.py](ids/prepare_data.py) and [ids/schema.py](ids/schema.py) | Task A · Cleaning, sampling, splitting and shared input checks |
+| [ids/baseline_logistic.py](ids/baseline_logistic.py) | Task B · Majority baseline, logistic regression pipeline and convergence checks |
 | [ids/train.py](ids/train.py), [ids/compare_models.py](ids/compare_models.py) and [ids/evaluate.py](ids/evaluate.py) | Task B · Fitting, five-fold comparison and held-out evaluation |
 | [artifacts/](artifacts/) | Saved models, feature schema, package versions and file hashes |
 | [ids/app.py](ids/app.py) and [ids/predict.py](ids/predict.py) | Task C · Local Flask server and prediction logic |
@@ -91,6 +92,38 @@ This command fits all three models on the 8,000 training rows, overwrites their 
 | Logistic regression | Standardizes features, then fits logistic regression with a 1,000-iteration limit | `logistic_regression.joblib` |
 
 To restore only the logistic regression model, run `python -m ids.train --logistic-only`. If the recorded environment or other tracked inputs have changed, rebuild all three models. Load only trusted joblib files.
+
+### Majority baseline and logistic regression
+
+To train just these two models and run their six checks, use the following commands.
+
+```bash
+python -m ids.train --baseline-logistic
+python -m pytest -q -s -W error tests/test_baseline_logistic.py
+```
+
+The pair needs only the [training CSV](data/processed/train.csv) and [feature schema](artifacts/feature_schema.json) as data inputs. It leaves the random forest untouched. If a full run already exists, the command checks the recorded environment and training input hashes before updating the two model entries. The tests also use the saved models, run metadata and unlabelled demo.
+
+**Majority baseline.** A classifier that ignores features can still score well on imbalanced data. The baseline learns the most frequent training label, here 0 with 5,131 of 8,000 rows. It therefore misses every attack. This gives the team a reference point for accuracy and attack recall.
+
+**Logistic regression.** Durations, packet counts and byte rates differ greatly in scale. Standardizing each feature makes the coefficient penalty comparable across units and helps the solver converge. The pipeline fits `StandardScaler` and `LogisticRegression` together. Each fold learns its own means and variances from the 6,400 fitting rows. The final pipeline learns them again from all 8,000 training rows. L-BFGS converged in **63 of 1,000 allowed iterations**. A convergence warning stops the training command before it replaces either model.
+
+For a new comparison, call `majority_baseline()` or `logistic_regression_pipeline()` from [ids.baseline_logistic](ids/baseline_logistic.py) to get a fresh estimator. For prediction, load the fitted models and pass the **unscaled** features in schema order. Run this example from the project root.
+
+```python
+import json
+import joblib
+from ids.schema import ROOT, read_input
+
+schema = json.loads((ROOT / "artifacts/feature_schema.json").read_text())
+flows = read_input(ROOT / "data/demo/demo.csv", schema)
+for name in ("baseline", "logistic_regression"):
+    model = joblib.load(ROOT / f"artifacts/{name}.joblib")
+    predictions = model.predict(flows)
+    print(name, len(predictions), int((predictions == 1).sum()))
+```
+
+The columns printed are the model name, number of flows and number flagged as attacks. See [the training checks](results/test_record.md#baseline-and-logistic-regression) for the observed counts and per-fold checks.
 
 ## Five-fold cross-validation (training only)
 
@@ -180,7 +213,7 @@ python -m pytest -q -W error
 python scripts/http_smoke.py
 ```
 
-The verified Windows run passed **38 tests with 0 failures, 0 skips and 0 warnings** in 19.09 seconds. A fresh ZIP extraction passed all 38 in 18.99 seconds. The `-W error` flag turns warnings into errors.
+The verified Windows run passed **44 tests with 0 failures, 0 skips and 0 warnings** in 30.04 seconds. A fresh ZIP extraction passed the same 44 tests in 21.38 seconds using the pinned environment. The `-W error` flag turns warnings into errors.
 
 | Required check | Expected result | Observed result | Status |
 | --- | --- | --- | --- |
@@ -189,7 +222,7 @@ The verified Windows run passed **38 tests with 0 failures, 0 skips and 0 warnin
 | Binary output | Every prediction is 0 or 1 | Both values occurred and no others appeared | PASS |
 | Known dashboard example | For `[0, 1, 1]`, show 1 normal and 2 attacks | 3 total, 1 normal, 2 attacks and alerts for records 2 and 3 only | PASS |
 
-The suite also checks model switching, malformed files, request limits, split isolation, metrics, model reloads and packaging. See the [38-case test record](results/test_record.md), [pytest log](results/pytest.log), [JUnit XML](results/pytest.xml) and [HTTP checks](results/http_smoke.log).
+The suite also checks the training majority, fold-specific scaling, convergence, model switching, malformed files, request limits, split isolation, metrics, reloads and packaging. See the [44-case test record](results/test_record.md), [pytest log](results/pytest.log), [JUnit XML](results/pytest.xml) and [HTTP checks](results/http_smoke.log).
 
 For a manual error demonstration, stop the running server and start `python -m ids.app --demo invalid`. Open the same local URL. The page should show **Input rejected** for [missing.csv](tests/fixtures/missing.csv). Restart without the flag to restore the normal demo.
 
