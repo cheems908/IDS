@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["matplotlib==3.10.6"]
 # ///
-"""Build the four FlowLens figures from saved evaluation and validation results."""
+"""Build both four-panel FlowLens figures from saved evaluation and validation results."""
 import csv
 import json
 from collections import Counter
@@ -181,11 +181,141 @@ def detection(fig, rect, attacks):
     ax.set_ylabel("Detection rate (%)")
 
 
+def read_task_b(cv, matrix):
+    def read_csv(name):
+        with (RESULTS / name).open(newline="", encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+
+    metrics = {r["model"]: r for r in read_csv("comparison.csv")}
+    negatives, positives = map(sum, matrix)
+    counts = read_csv("ranking_counts.csv")
+    curves = {}
+    for name, key in zip(MODELS, ("model", "logistic_regression")):
+        # One point per distinct score, in descending score order.
+        points = [(int(r["fp"]), int(r["tp"])) for r in counts if r["model"] == key]
+        if not points or points[-1] != (negatives, positives):
+            raise ValueError(f"Check test class totals for {name}")
+        roc, pr = [(0, 0)], [(0, 100)]
+        auc = ap = 0.
+        last_fp = last_tp = 0
+        for fp, tp in points:
+            if fp < last_fp or tp < last_tp or (fp, tp) == (last_fp, last_tp):
+                raise ValueError(f"Invalid rank order for {name}")
+            precision = tp / (tp + fp)
+            recall = tp / positives
+            roc.append((100 * fp / negatives, 100 * recall))
+            pr.append((100 * recall, 100 * precision))
+            auc += (fp - last_fp) * (tp + last_tp) / (2 * positives * negatives)
+            ap += (tp - last_tp) * precision / positives
+            last_fp, last_tp = fp, tp
+        if not (isclose(auc, float(metrics[key]["roc_auc"])) and
+                isclose(ap, float(metrics[key]["average_precision"]))):
+            raise ValueError(f"Ranking metrics disagree for {name}")
+        curves[name] = {"ROC": (roc, auc), "PR": (pr, ap)}
+
+    weights = [(r["feature"], float(r["coefficient"])) for r in read_csv("logistic_coefficients.csv")]
+    trials = []
+    for row in read_csv("thresholds_oof.csv"):
+        counts = {k: int(row[k]) for k in COUNTS}
+        rates = scores(counts)
+        if (counts["true_positives"] + counts["false_negatives"] != cv["attack_rows"]
+                or counts["true_negatives"] + counts["false_positives"] != cv["normal_rows"]
+                or not isclose(rates["F1 score"], float(row["f1"]))
+                or not isclose(rates["Recall"], float(row["recall"]))):
+            raise ValueError("Check training threshold totals and scores")
+        trials.append((float(row["threshold"]), rates))
+    return curves, weights, sorted(trials)
+
+
+def ranking(fig, rect, curves, kind):
+    ax = axes(fig, rect, legend=True)
+    roc = kind == "ROC"
+    zoom = ax.inset_axes([.32, .28, .48, .47])
+    for name, color in MODELS.items():
+        points, _ = curves[name][kind]
+        style = "-" if name == "Random Forest" else "--"
+        for target in (ax, zoom):
+            target.plot(*zip(*points), color=color, ls=style, lw=1.15, label=name,
+                        drawstyle="default" if roc else "steps-pre")
+    ticks = range(0, 101, 20)
+    ax.set(xticks=ticks, yticks=ticks, xlim=(0, 101), ylim=(0, 102),
+           xlabel="False positive rate (%)" if roc else "Recall (%)",
+           ylabel="True positive rate (%)" if roc else "Precision (%)")
+    ax.grid(color=".87", lw=.4, ls="--")
+    ax.set_axisbelow(True)
+    zoom.set_xticks([0, 5, 10] if roc else [90, 95, 100])
+    zoom.set_yticks([90, 95, 100])
+    zoom.set(xlim=(0, 10) if roc else (90, 100), ylim=(90, 100.6))
+    zoom.tick_params(labelsize=7.5, length=2, pad=2)
+    zoom.grid(color=".87", lw=.4, ls="--")
+    for spine in zoom.spines.values():
+        spine.set_color(".5")
+        spine.set_linewidth(.45)
+    for i, (name, color) in enumerate(MODELS.items()):
+        metric = "AUC" if roc else "AP"
+        ax.text(.06 + i * .50, .055, f"{metric} = {curves[name][kind][1]:.5f}",
+                color=color, transform=ax.transAxes, fontsize=9)
+    model_legend(ax)
+
+
+def coefficients(fig, rect, weights):
+    x, y, w, h = rect
+    ax = fig.add_axes([x + .381*w, y + .148*h, .577*w, .784*h])
+    ranked = sorted(weights, key=lambda pair: pair[1], reverse=True)
+    selected = ranked[:4] + ranked[-4:]
+    for i, (_, value) in enumerate(selected):
+        ax.barh(i, value, height=.61, color="#F6D8BB" if value > 0 else "#3776A6",
+                hatch="///" if value > 0 else "", edgecolor="#202020", linewidth=.6)
+        ax.annotate(f"{value:+.2f}", (value, i), xytext=(3 if value > 0 else -3, 0),
+                    textcoords="offset points", ha="left" if value > 0 else "right",
+                    va="center", fontsize=8)
+    ax.set_yticks(range(len(selected)), [name for name, _ in selected], fontsize=8.5)
+    ax.tick_params(axis="y", length=0)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.axvline(0, color="black", lw=.65)
+    ax.invert_yaxis()
+    ax.margins(x=.26, y=.045)
+    ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(nbins=6, integer=True))
+    ax.set_xlabel("Standardized coefficient")
+
+
+def thresholds(fig, rect, trials):
+    ax = axes(fig, rect, legend=True)
+    for key, color, marker, style in [("Precision", "#3776A6", "o", "-"),
+                                      ("Recall", "#B85810", "s", "--"),
+                                      ("F1 score", "#333333", "^", ":")]:
+        ax.plot([t for t, _ in trials], [100 * row[key] for _, row in trials],
+                ls=style, lw=1, marker=marker, ms=4.5, color=color,
+                mfc="white" if marker == "s" else color, label=key)
+    ax.set_xticks([t for t, _ in trials])
+    ax.set(xlabel="Decision threshold", ylabel="Score (%)")
+    ax.margins(y=.12)
+    ax.grid(axis="y", color=".87", linewidth=.4, linestyle="--")
+    ax.legend(loc="lower center", bbox_to_anchor=(.5, 1.025), ncol=3, frameon=False,
+              handlelength=1.6, handletextpad=.45, columnspacing=1.4, borderaxespad=0)
+
+
+def render(panels, filename):
+    summary = plt.figure(figsize=(8, 6))
+    for i, (stem, draw, args) in enumerate(panels):
+        fig = plt.figure(figsize=(4, 3))
+        draw(fig, (0, 0, 1, 1), *args)
+        fig.savefig(OUT / f"{stem}.png")
+        plt.close(fig)
+        x, y = (i % 2) / 2, (1 - i // 2) / 2
+        draw(summary, (x, y, .5, .5), *args)
+        summary.text(x + .014, y + .473, f"({chr(97+i)})", fontsize=11,
+                     fontweight="bold", va="center")
+    summary.savefig(OUT / filename)
+    plt.close(summary)
+
+
 def main():
-    _, pooled, matrix, attacks, folds = read_results()
+    cv, pooled, matrix, attacks, folds = read_results()
+    curves, weights, trials = read_task_b(cv, matrix)
     OUT.mkdir(exist_ok=True)
     plt.rcParams.update({
-        "font.family": "serif", "font.serif": ["Times New Roman", "STIXGeneral"],
+        "font.family": "serif", "font.serif": ["STIXGeneral"],
         "font.size": 9, "axes.labelsize": 10, "legend.fontsize": 8.5,
         "axes.linewidth": .65, "hatch.linewidth": .45,
         "xtick.major.width": .6, "ytick.major.width": .6, "ytick.major.size": 3,
@@ -197,19 +327,14 @@ def main():
         ("error_comparison", errors, (pooled,)),
         ("attack_detection_rates", detection, (attacks,)),
     ]
-    summary = plt.figure(figsize=(8, 6))
-    for i, (stem, draw, args) in enumerate(panels):
-        fig = plt.figure(figsize=(4, 3))
-        draw(fig, (0, 0, 1, 1), *args)
-        fig.savefig(OUT / f"{stem}.png")
-        plt.close(fig)
-        x, y = (i % 2) / 2, (1 - i // 2) / 2
-        draw(summary, (x, y, .5, .5), *args)
-        summary.text(x + .014, y + .473, f"({chr(97+i)})", fontsize=11,
-                     fontweight="bold", va="center")
-    summary.savefig(OUT / "combined.png")
-    plt.close(summary)
-    print(f"Saved four plots and combined panels in {OUT.relative_to(ROOT)}")
+    render(panels, "combined.png")
+    render([
+        ("roc_curve", ranking, (curves, "ROC")),
+        ("precision_recall_curve", ranking, (curves, "PR")),
+        ("logistic_coefficients", coefficients, (weights,)),
+        ("threshold_scores", thresholds, (trials,)),
+    ], "combined_task_b.png")
+    print(f"Saved both figures and their individual panels in {OUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

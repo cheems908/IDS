@@ -133,6 +133,16 @@ def test_report_uses_actual_run_and_errors(tmp_path):
     errors=preds.index[preds.actual!=preds.model]
     for i in errors[:8]:
         assert f'| {i+1} | {manifest.iloc[i].original_label} | {preds.model[i]} | {manifest.iloc[i].source_row} |' in text
+    # Swapping two same-class predictions preserves all four scores but changes the error evidence.
+    predicted_path = project/'results/predictions.csv'
+    original = predicted_path.read_bytes()
+    wrong = errors[0]
+    correct = preds.index[(preds.actual == preds.actual[wrong]) & (preds.actual == preds.model)][0]
+    preds.loc[[wrong, correct], 'model'] = preds.loc[[correct, wrong], 'model'].to_numpy()
+    preds.to_csv(predicted_path, index=False)
+    r=subprocess.run([sys.executable,'scripts/build_docs.py'],cwd=project,capture_output=True,text=True)
+    assert r.returncode != 0 and 'Stale predictions for model' in r.stderr
+    predicted_path.write_bytes(original)
     # Stale data cannot silently produce a seemingly valid report.
     with (project/'data/processed/test.csv').open('a') as f:f.write('\n')
     r=subprocess.run([sys.executable,'scripts/build_docs.py'],cwd=project,capture_output=True,text=True)
