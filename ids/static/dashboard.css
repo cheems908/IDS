@@ -205,6 +205,19 @@ h2 { font-size: 18px; font-weight: 620; letter-spacing: -.025em; }
 #attack { margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--line); }
 .map { width: 64%; border-left: 1px solid var(--line); padding: 0 var(--pad); min-width: 0; }
 .map-heading { justify-content: space-between; margin: -3px 0 17px; }
+.map-title { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+.map-title h2 { margin: 0; }
+.map-legend {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.map-legend li { display: flex; align-items: center; gap: 5px; }
+.map-legend .mark { width: 8px; height: 8px; }
 #map-hint { font-size: 13px; gap: 6px; color: var(--muted); }
 #map-hint .icon { width: 15px; }
 #record-map {

@@ -133,7 +133,13 @@
 
         <section class="map" aria-labelledby="map-title">
           <div class="map-heading">
-            <h2 id="map-title">Record map</h2>
+            <div class="map-title">
+              <h2 id="map-title">Record map</h2>
+              <ul class="map-legend" aria-label="Colour key">
+                <li><i class="mark normal"></i>Normal</li>
+                <li><i class="mark attack"></i>Attack</li>
+              </ul>
+            </div>
             <span id="map-hint">{{ icon('cursor') }}<span>Select a record for details</span></span>
           </div>
           <div id="record-map" aria-label="Records in CSV order" role="group">
@@ -215,7 +221,7 @@
           <p class="empty">No records were flagged as attacks.</p>
         {% endif %}
       </section>
-      <p class="footnote">Predictions are based on the saved CSV. Each alert requires review.</p>
+      <p class="footnote">Predictions are based on the saved CSV. Each alert requires review. Duration bars are relative to the longest flagged flow.</p>
 
       <dialog aria-labelledby="detail-title" id="detail">
         <form method="dialog">

@@ -37,3 +37,28 @@ Final checks: updated preparation repeated twice with byte-identical train/test/
 
 ## Remediation commit preparation (2026-12-09)
 User explicitly requested committing and pushing the selected remediation deliverables to the existing public origin/main. Pre-commit rerun: `.venv/bin/python -m pytest -q` passed all 34 tests in 10.09s. Includes all four review fixes, regression tests, schema/metadata, audit and reproduction evidence, README and updated report. Raw CSVs, assignment, environment, caches and dist ZIP remain excluded.
+
+## Dashboard visual review (2026-12-14)
+
+Earlier runs only inspected the returned HTML text; the rendered page had never been
+opened, because no browser host was available. The dashboard was served locally and
+rendered in a headless browser at 1600×1200 and 1366×768.
+
+Confirmed on the rendered page:
+
+| Check | Observed |
+|---|---|
+| Summary counts | 150 records, 96 normal (64%), 54 attack (36%), matching `predict_file` on `data/demo/demo.csv` |
+| Record map | 150 cells, numbered 001–150, six rows of 25 |
+| Alert table | all 54 rows present, "1–20 of 54" with the next-page control enabled |
+| Duration bars | width equals `duration / longest flagged flow`; spot-checked arithmetically (508,999 → 0.50%, 1,216,181 → 1.20%, 80,305,601 → 79.53%, 95,627,367 → 94.71%) |
+| Narrow viewport | no horizontal overflow at 1366×768 |
+
+Two readability fixes, both presentation only:
+
+- The record-map colour encoding was undocumented on the page. `ids/templates/index.html` now carries a Normal/Attack legend beside the "Record map" heading, styled by new `.map-title` and `.map-legend` rules in `ids/static/dashboard.css`.
+- The footnote now states that duration bars are relative to the longest flagged flow, because the numbers beside them are absolute.
+
+No change to prediction logic, model artefacts, metrics, tests or the report.
+`python -m pytest -q` after the edits: 49 passed. The pinned packages also load and
+pass on Python 3.12.4, in addition to the 3.11.9 environment recorded in the README.
