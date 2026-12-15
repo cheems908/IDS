@@ -65,3 +65,31 @@ Two readability fixes, both presentation only:
 No change to prediction logic, model artefacts, metrics, tests or the report.
 `python -m pytest -q` after the edits: 49 passed. The pinned packages also load and
 pass on Python 3.12.4, in addition to the 3.11.9 environment recorded in the README.
+
+## Task C dashboard styling and responsive layout (2026-12-14)
+
+The summary ring, legend and record map now use the same greyscale key.
+Each square represents one CSV row. A light square means the model predicted
+Normal (0), and a dark square means it predicted Attack (1). The map keeps
+the original row order and the record details still show the prediction in words.
+
+`ids/static/dashboard.css` keeps the cells square as the window resizes,
+stacks the summary above the map on narrow screens and centres the footnote.
+The classifier menu has rounded corners in browsers that support customisable
+selects. `ids/static/dashboard.js` opens the page in dark mode and keeps the
+light mode switch available.
+
+The following checks ran in headless Chrome against the local Flask app.
+
+| Check | Observed |
+|---|---|
+| Random forest on `data/demo/demo.csv` | 96 light cells and 54 dark cells. All 150 matched the corresponding predictions. |
+| Logistic regression on the same file | 93 light cells and 57 dark cells. All 150 matched after switching models and selecting Analyze. |
+| Record and alert controls | Mouse and keyboard opened record details. Paging advanced to record positions 21–40, and a search with no matches showed the empty state. |
+| Invalid input and recovery | `tests/fixtures/missing.csv` returned HTTP 400 and cleared the map. Use demo CSV restored all 150 cells. |
+| No alerts | A CSV containing only the second demo record produced one light cell and the message "No records were flagged as attacks." |
+| Layout | Cells stayed square and the page and alert table fitted without horizontal scrolling at widths of 320, 360, 375, 390, 768, 1024 and 1440 px. |
+
+All 49 tests passed on Python 3.11.18 with `python -m pytest -q -W error`
+and a fresh `--basetemp` directory. Windows denied access to the default
+test directory on the first run. The prediction code, models and data are unchanged.

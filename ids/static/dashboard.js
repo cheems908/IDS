@@ -1,11 +1,13 @@
 const themeButton = document.getElementById("theme");
 
-themeButton.addEventListener("click", () => {
-  const dark = document.documentElement.dataset.theme !== "dark";
+function setTheme(dark) {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
   themeButton.title = themeButton.getAttribute("aria-label");
-});
+}
+
+setTheme(true);
+themeButton.addEventListener("click", () => setTheme(document.documentElement.dataset.theme !== "dark"));
 
 function setupRecords(map, table, records) {
   const dialog = document.getElementById("detail");
