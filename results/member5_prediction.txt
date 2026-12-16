@@ -1,0 +1,607 @@
+{
+  "records": [
+    {
+      "record_number": 1,
+      "prediction": 1
+    },
+    {
+      "record_number": 2,
+      "prediction": 0
+    },
+    {
+      "record_number": 3,
+      "prediction": 1
+    },
+    {
+      "record_number": 4,
+      "prediction": 0
+    },
+    {
+      "record_number": 5,
+      "prediction": 0
+    },
+    {
+      "record_number": 6,
+      "prediction": 1
+    },
+    {
+      "record_number": 7,
+      "prediction": 0
+    },
+    {
+      "record_number": 8,
+      "prediction": 1
+    },
+    {
+      "record_number": 9,
+      "prediction": 0
+    },
+    {
+      "record_number": 10,
+      "prediction": 1
+    },
+    {
+      "record_number": 11,
+      "prediction": 0
+    },
+    {
+      "record_number": 12,
+      "prediction": 0
+    },
+    {
+      "record_number": 13,
+      "prediction": 1
+    },
+    {
+      "record_number": 14,
+      "prediction": 1
+    },
+    {
+      "record_number": 15,
+      "prediction": 0
+    },
+    {
+      "record_number": 16,
+      "prediction": 0
+    },
+    {
+      "record_number": 17,
+      "prediction": 0
+    },
+    {
+      "record_number": 18,
+      "prediction": 1
+    },
+    {
+      "record_number": 19,
+      "prediction": 0
+    },
+    {
+      "record_number": 20,
+      "prediction": 0
+    },
+    {
+      "record_number": 21,
+      "prediction": 1
+    },
+    {
+      "record_number": 22,
+      "prediction": 0
+    },
+    {
+      "record_number": 23,
+      "prediction": 0
+    },
+    {
+      "record_number": 24,
+      "prediction": 1
+    },
+    {
+      "record_number": 25,
+      "prediction": 0
+    },
+    {
+      "record_number": 26,
+      "prediction": 0
+    },
+    {
+      "record_number": 27,
+      "prediction": 0
+    },
+    {
+      "record_number": 28,
+      "prediction": 0
+    },
+    {
+      "record_number": 29,
+      "prediction": 1
+    },
+    {
+      "record_number": 30,
+      "prediction": 1
+    },
+    {
+      "record_number": 31,
+      "prediction": 1
+    },
+    {
+      "record_number": 32,
+      "prediction": 1
+    },
+    {
+      "record_number": 33,
+      "prediction": 0
+    },
+    {
+      "record_number": 34,
+      "prediction": 0
+    },
+    {
+      "record_number": 35,
+      "prediction": 0
+    },
+    {
+      "record_number": 36,
+      "prediction": 0
+    },
+    {
+      "record_number": 37,
+      "prediction": 0
+    },
+    {
+      "record_number": 38,
+      "prediction": 0
+    },
+    {
+      "record_number": 39,
+      "prediction": 1
+    },
+    {
+      "record_number": 40,
+      "prediction": 1
+    },
+    {
+      "record_number": 41,
+      "prediction": 1
+    },
+    {
+      "record_number": 42,
+      "prediction": 0
+    },
+    {
+      "record_number": 43,
+      "prediction": 0
+    },
+    {
+      "record_number": 44,
+      "prediction": 0
+    },
+    {
+      "record_number": 45,
+      "prediction": 0
+    },
+    {
+      "record_number": 46,
+      "prediction": 1
+    },
+    {
+      "record_number": 47,
+      "prediction": 1
+    },
+    {
+      "record_number": 48,
+      "prediction": 0
+    },
+    {
+      "record_number": 49,
+      "prediction": 1
+    },
+    {
+      "record_number": 50,
+      "prediction": 1
+    },
+    {
+      "record_number": 51,
+      "prediction": 0
+    },
+    {
+      "record_number": 52,
+      "prediction": 0
+    },
+    {
+      "record_number": 53,
+      "prediction": 0
+    },
+    {
+      "record_number": 54,
+      "prediction": 0
+    },
+    {
+      "record_number": 55,
+      "prediction": 0
+    },
+    {
+      "record_number": 56,
+      "prediction": 1
+    },
+    {
+      "record_number": 57,
+      "prediction": 0
+    },
+    {
+      "record_number": 58,
+      "prediction": 0
+    },
+    {
+      "record_number": 59,
+      "prediction": 1
+    },
+    {
+      "record_number": 60,
+      "prediction": 0
+    },
+    {
+      "record_number": 61,
+      "prediction": 0
+    },
+    {
+      "record_number": 62,
+      "prediction": 0
+    },
+    {
+      "record_number": 63,
+      "prediction": 0
+    },
+    {
+      "record_number": 64,
+      "prediction": 0
+    },
+    {
+      "record_number": 65,
+      "prediction": 0
+    },
+    {
+      "record_number": 66,
+      "prediction": 0
+    },
+    {
+      "record_number": 67,
+      "prediction": 0
+    },
+    {
+      "record_number": 68,
+      "prediction": 1
+    },
+    {
+      "record_number": 69,
+      "prediction": 0
+    },
+    {
+      "record_number": 70,
+      "prediction": 1
+    },
+    {
+      "record_number": 71,
+      "prediction": 0
+    },
+    {
+      "record_number": 72,
+      "prediction": 0
+    },
+    {
+      "record_number": 73,
+      "prediction": 0
+    },
+    {
+      "record_number": 74,
+      "prediction": 1
+    },
+    {
+      "record_number": 75,
+      "prediction": 1
+    },
+    {
+      "record_number": 76,
+      "prediction": 0
+    },
+    {
+      "record_number": 77,
+      "prediction": 1
+    },
+    {
+      "record_number": 78,
+      "prediction": 0
+    },
+    {
+      "record_number": 79,
+      "prediction": 0
+    },
+    {
+      "record_number": 80,
+      "prediction": 0
+    },
+    {
+      "record_number": 81,
+      "prediction": 0
+    },
+    {
+      "record_number": 82,
+      "prediction": 0
+    },
+    {
+      "record_number": 83,
+      "prediction": 1
+    },
+    {
+      "record_number": 84,
+      "prediction": 0
+    },
+    {
+      "record_number": 85,
+      "prediction": 1
+    },
+    {
+      "record_number": 86,
+      "prediction": 0
+    },
+    {
+      "record_number": 87,
+      "prediction": 1
+    },
+    {
+      "record_number": 88,
+      "prediction": 0
+    },
+    {
+      "record_number": 89,
+      "prediction": 0
+    },
+    {
+      "record_number": 90,
+      "prediction": 0
+    },
+    {
+      "record_number": 91,
+      "prediction": 0
+    },
+    {
+      "record_number": 92,
+      "prediction": 0
+    },
+    {
+      "record_number": 93,
+      "prediction": 0
+    },
+    {
+      "record_number": 94,
+      "prediction": 0
+    },
+    {
+      "record_number": 95,
+      "prediction": 1
+    },
+    {
+      "record_number": 96,
+      "prediction": 0
+    },
+    {
+      "record_number": 97,
+      "prediction": 0
+    },
+    {
+      "record_number": 98,
+      "prediction": 0
+    },
+    {
+      "record_number": 99,
+      "prediction": 0
+    },
+    {
+      "record_number": 100,
+      "prediction": 1
+    },
+    {
+      "record_number": 101,
+      "prediction": 0
+    },
+    {
+      "record_number": 102,
+      "prediction": 0
+    },
+    {
+      "record_number": 103,
+      "prediction": 0
+    },
+    {
+      "record_number": 104,
+      "prediction": 0
+    },
+    {
+      "record_number": 105,
+      "prediction": 0
+    },
+    {
+      "record_number": 106,
+      "prediction": 1
+    },
+    {
+      "record_number": 107,
+      "prediction": 1
+    },
+    {
+      "record_number": 108,
+      "prediction": 0
+    },
+    {
+      "record_number": 109,
+      "prediction": 0
+    },
+    {
+      "record_number": 110,
+      "prediction": 0
+    },
+    {
+      "record_number": 111,
+      "prediction": 0
+    },
+    {
+      "record_number": 112,
+      "prediction": 1
+    },
+    {
+      "record_number": 113,
+      "prediction": 0
+    },
+    {
+      "record_number": 114,
+      "prediction": 1
+    },
+    {
+      "record_number": 115,
+      "prediction": 0
+    },
+    {
+      "record_number": 116,
+      "prediction": 0
+    },
+    {
+      "record_number": 117,
+      "prediction": 1
+    },
+    {
+      "record_number": 118,
+      "prediction": 1
+    },
+    {
+      "record_number": 119,
+      "prediction": 1
+    },
+    {
+      "record_number": 120,
+      "prediction": 1
+    },
+    {
+      "record_number": 121,
+      "prediction": 0
+    },
+    {
+      "record_number": 122,
+      "prediction": 1
+    },
+    {
+      "record_number": 123,
+      "prediction": 1
+    },
+    {
+      "record_number": 124,
+      "prediction": 0
+    },
+    {
+      "record_number": 125,
+      "prediction": 0
+    },
+    {
+      "record_number": 126,
+      "prediction": 0
+    },
+    {
+      "record_number": 127,
+      "prediction": 1
+    },
+    {
+      "record_number": 128,
+      "prediction": 0
+    },
+    {
+      "record_number": 129,
+      "prediction": 0
+    },
+    {
+      "record_number": 130,
+      "prediction": 1
+    },
+    {
+      "record_number": 131,
+      "prediction": 1
+    },
+    {
+      "record_number": 132,
+      "prediction": 0
+    },
+    {
+      "record_number": 133,
+      "prediction": 1
+    },
+    {
+      "record_number": 134,
+      "prediction": 0
+    },
+    {
+      "record_number": 135,
+      "prediction": 0
+    },
+    {
+      "record_number": 136,
+      "prediction": 0
+    },
+    {
+      "record_number": 137,
+      "prediction": 1
+    },
+    {
+      "record_number": 138,
+      "prediction": 0
+    },
+    {
+      "record_number": 139,
+      "prediction": 0
+    },
+    {
+      "record_number": 140,
+      "prediction": 1
+    },
+    {
+      "record_number": 141,
+      "prediction": 0
+    },
+    {
+      "record_number": 142,
+      "prediction": 1
+    },
+    {
+      "record_number": 143,
+      "prediction": 0
+    },
+    {
+      "record_number": 144,
+      "prediction": 1
+    },
+    {
+      "record_number": 145,
+      "prediction": 1
+    },
+    {
+      "record_number": 146,
+      "prediction": 0
+    },
+    {
+      "record_number": 147,
+      "prediction": 1
+    },
+    {
+      "record_number": 148,
+      "prediction": 0
+    },
+    {
+      "record_number": 149,
+      "prediction": 0
+    },
+    {
+      "record_number": 150,
+      "prediction": 1
+    }
+  ],
+  "total": 150,
+  "normal": 96,
+  "attack": 54
+}

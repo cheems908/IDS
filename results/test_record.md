@@ -110,3 +110,22 @@ Source: [test_ids.py](../tests/test_ids.py)
 | --- | --- | --- | --- | --- |
 | T33 | `test_fresh_zip_rebuild_without_dist` | Package and rebuild after extraction without an existing dist directory. Check CRC, schema and exclusions. | Both builds succeeded. CRC passed, ids/schema.py was present and no .venv or pcap_ISCX.csv entries were found. | PASS |
 | T34 | `test_report_uses_actual_run_and_errors` | Retrain with seed 43, preserve preparation history, match up to eight errors and reject changed test data. | The report used training seed 43 separately from preparation. Checked errors matched predictions and manifest. Changing test.csv stopped generation with "Stale experiment artifact". | PASS |
+## Prediction backend checks
+
+Sources: [prediction backend](../ids/predict.py), [input checks](../tests/test_ids.py), [logistic check](../tests/test_baseline_logistic.py) and [mismatch tests](../tests/test_prediction.py).
+
+Run `python -m ids.predict --input data/demo/demo.csv` for random forest inference. For input validation, run `python -m pytest -p no:cacheprovider -q tests/test_ids.py -k "real_model or reject or reorder or csv_row_width or physical_constraints"`.
+
+Run `python -m pytest -q -s tests/test_baseline_logistic.py::test_saved_logistic_predictions_are_binary` for logistic regression and `python -m pytest -p no:cacheprovider -q -s tests/test_prediction.py` for model/schema mismatch checks. Use the project virtual environment.
+
+The full-suite command was `python -m pytest -p no:cacheprovider -q --junitxml=results/member5_full_suite.xml`.
+
+| ID | Test case | Expected result | Actual result | Status |
+| --- | --- | --- | --- | --- |
+| M5-01 | Random forest demo inference | Return 150 binary predictions with consistent counts. | 150 records, 96 normal and 54 attack. [Output](member5_prediction.txt), [screenshot](screenshots/member5_random_forest_prediction.png). | PASS |
+| M5-02 | Selected input validation checks | Accept valid and reordered columns. Reject invalid columns, numbers, rows and ranges. | 25 passed, 9 deselected in 2.42 s. [Output](member5_validation.txt), [screenshot](screenshots/member5_input_validation.png). | PASS |
+| M5-03 | `test_saved_logistic_predictions_are_binary` | Return 150 predictions, all 0 or 1. | 150 records, 93 normal and 57 attack. 1 passed in 1.73 s. [Output](member5_logistic.txt), [screenshot](screenshots/member5_logistic_prediction.png). | PASS |
+| M5-04 | `test_predict_rejects_model_schema_mismatch` | Both models reject a temporary schema with reversed feature order. | Both raised `Model/schema mismatch`. 2 passed in 1.75 s. [Output](member5_schema_mismatch.txt), [screenshot](screenshots/member5_model_schema_mismatch.png). | PASS |
+| M5-05 | Full regression suite | All collected tests pass after the prediction test addition. | 51 passed in 51.32 s. No failures, errors or skipped cases. Exit code 0. [Output](member5_full_suite.txt), [JUnit](member5_full_suite.xml). | PASS |
+
+The initial pytest cache permission warning was avoided with `-p no:cacheprovider`. Page integration with members 6 and 7 remains to be recorded.
